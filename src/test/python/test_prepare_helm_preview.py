@@ -1,4 +1,4 @@
-"""Helm review patch: only the validated image reference may change."""
+"""Helm review patch: only the validated image reference of the fixed values file may change."""
 
 import runpy
 import shutil
@@ -26,35 +26,47 @@ postgres:
 
 
 @pytest.fixture
-def values_file(ci_dirs):
-    workspace, _ = ci_dirs
-    path = workspace / "values.yaml"
-    path.write_text(VALUES, encoding="utf-8")
-    return path
+def checkout(tmp_path, monkeypatch):
+    """A repository root with the chart values file, used as working directory."""
+    chart = tmp_path / "helm" / "sensor-service"
+    chart.mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    return chart / "values.yaml"
+
+
+@pytest.fixture
+def values_file(checkout):
+    checkout.write_text(VALUES, encoding="utf-8")
+    return checkout
 
 
 def test_image_fields_are_replaced_and_the_rest_is_preserved(values_file):
-    helm_preview.update_image("values.yaml", REPOSITORY, COMMIT, DIGEST)
+    helm_preview.update_image(REPOSITORY, COMMIT, DIGEST)
 
     assert values_file.read_text(encoding="utf-8") == VALUES.replace(
         "ghcr.io/replace-owner/sensor-service", REPOSITORY
     ).replace("tag: bootstrap", f"tag: {COMMIT}").replace('digest: ""', f"digest: {DIGEST}")
 
 
-def test_the_real_chart_values_can_be_patched(ci_dirs):
-    workspace, _ = ci_dirs
-    shutil.copy(CHART_VALUES, workspace / "values.yaml")
+def test_the_real_chart_values_can_be_patched(checkout):
+    shutil.copy(CHART_VALUES, checkout)
 
-    helm_preview.update_image("values.yaml", REPOSITORY, COMMIT, DIGEST)
+    helm_preview.update_image(REPOSITORY, COMMIT, DIGEST)
 
-    patched = (workspace / "values.yaml").read_text(encoding="utf-8")
+    patched = checkout.read_text(encoding="utf-8")
     assert f"  repository: {REPOSITORY}\n  tag: {COMMIT}\n  digest: {DIGEST}\n" in patched
 
 
 def test_the_file_is_written_with_unix_line_endings(values_file):
-    helm_preview.update_image("values.yaml", REPOSITORY, COMMIT, DIGEST)
+    helm_preview.update_image(REPOSITORY, COMMIT, DIGEST)
 
     assert b"\r\n" not in values_file.read_bytes()
+
+
+def test_missing_values_file_fails_without_creating_it(checkout):
+    with pytest.raises(FileNotFoundError):
+        helm_preview.update_image(REPOSITORY, COMMIT, DIGEST)
+    assert not checkout.exists()
 
 
 @pytest.mark.parametrize(
@@ -70,7 +82,7 @@ def test_the_file_is_written_with_unix_line_endings(values_file):
 )
 def test_untrusted_image_data_is_rejected_without_touching_the_file(values_file, repository, commit, digest, message):
     with pytest.raises(ValueError, match=message):
-        helm_preview.update_image("values.yaml", repository, commit, digest)
+        helm_preview.update_image(repository, commit, digest)
 
     assert values_file.read_text(encoding="utf-8") == VALUES
 
@@ -83,29 +95,18 @@ def test_untrusted_image_data_is_rejected_without_touching_the_file(values_file,
         ("image:\n  repository: a\n  tag: b\n  tag: c\n  digest: d\n", "Expected one Helm image.tag field"),
     ],
 )
-def test_unexpected_values_layout_is_rejected(ci_dirs, content, message):
-    workspace, _ = ci_dirs
-    (workspace / "values.yaml").write_text(content, encoding="utf-8")
+def test_unexpected_values_layout_is_rejected(checkout, content, message):
+    checkout.write_text(content, encoding="utf-8")
 
     with pytest.raises(ValueError, match=message):
-        helm_preview.update_image("values.yaml", REPOSITORY, COMMIT, DIGEST)
-
-
-def test_values_file_must_belong_to_the_checkout_even_inside_runner_temp(ci_dirs):
-    _, runner_temp = ci_dirs
-    foreign = runner_temp / "values.yaml"
-    foreign.write_text(VALUES, encoding="utf-8")
-
-    with pytest.raises(ValueError, match="outside the allowed CI directories"):
-        helm_preview.update_image(str(foreign), REPOSITORY, COMMIT, DIGEST)
-    assert foreign.read_text(encoding="utf-8") == VALUES
+        helm_preview.update_image(REPOSITORY, COMMIT, DIGEST)
 
 
 def test_command_line_reads_the_image_from_the_workflow_environment(values_file, monkeypatch):
     monkeypatch.setenv("IMAGE_REPOSITORY", REPOSITORY)
     monkeypatch.setenv("GITHUB_SHA", COMMIT)
     monkeypatch.setenv("IMAGE_DIGEST", DIGEST)
-    monkeypatch.setattr("sys.argv", ["prepare-helm-preview.py", "values.yaml"])
+    monkeypatch.setattr("sys.argv", ["prepare-helm-preview.py"])
 
     runpy.run_path(str(SCRIPTS_DIR / "prepare-helm-preview.py"), run_name="__main__")
 

@@ -86,8 +86,9 @@ jobs:
           trivy fs --quiet --scanners vuln,misconfig,secret --skip-dirs .git --skip-dirs target \
             --format json --output "$RUNNER_TEMP/source.json" .
           trivy config --quiet --format json --output "$RUNNER_TEMP/manifests.json" "$RUNNER_TEMP/sensor-manifests"
-          python3 .github/scripts/trivy-report.py "$RUNNER_TEMP/trivy-source.txt" \
-            "$RUNNER_TEMP/source.json" "$RUNNER_TEMP/manifests.json"
+          # The report script only accepts allow-listed file names inside RUNNER_TEMP.
+          (cd "$RUNNER_TEMP" && python3 "$GITHUB_WORKSPACE/.github/scripts/trivy-report.py" \
+            trivy-source.txt source.json manifests.json)
       - name: SonarQube Cloud and Quality Gate
         id: sonar
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -177,7 +178,7 @@ jobs:
           IMAGE: ${{ steps.image.outputs.ref }}
         run: |
           trivy image --quiet --scanners vuln,secret --format json --output "$RUNNER_TEMP/image.json" "$IMAGE"
-          python3 .github/scripts/trivy-report.py "$RUNNER_TEMP/trivy-image.txt" "$RUNNER_TEMP/image.json"
+          (cd "$RUNNER_TEMP" && python3 "$GITHUB_WORKSPACE/.github/scripts/trivy-report.py" trivy-image.txt image.json)
       - name: Upload image scan report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -281,7 +282,7 @@ jobs:
           IMAGE_REPOSITORY: ${{ needs.publish.outputs.repository }}
           IMAGE_DIGEST: ${{ needs.publish.outputs.digest }}
         run: |
-          python3 .github/scripts/prepare-helm-preview.py helm/sensor-service/values.yaml
+          python3 .github/scripts/prepare-helm-preview.py
           helm template sensor-service helm/sensor-service -f helm/sensor-service/values-dev.yaml \
             > "$RUNNER_TEMP/gitops-preview.yaml"
           grep -Fq "$IMAGE_REPOSITORY@$IMAGE_DIGEST" "$RUNNER_TEMP/gitops-preview.yaml"
