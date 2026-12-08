@@ -16,11 +16,14 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Regresiones del servicio de aplicación para la precisión de `recordedAt` y la consulta del historial por sensor.
 - Pruebas MockMvc de mediciones, historial, errores de validación y metadatos de versión.
 - Pruebas de integración con Testcontainers, PostgreSQL y Failsafe. Verifican persistencia, restricciones y consistencia entre POST y GET. El workflow inicial recoge los resultados de Failsafe.
+- Apache License 2.0 para el código original, con texto oficial, declaración en Maven y ADR de selección.
+- Validación de dependencias, manifiestos, secretos e imagen con Trivy. Los reportes registran metadatos de hallazgos sin exponer los valores detectados.
 
 ### Changed
 
-- Las instrucciones para agentes se mantienen en el archivo local `AGENTS.md`. El estado de cada fase se registra en `PROGRESS.md`.
+- Las instrucciones de trabajo de `AGENTS.md` se versionan después de retirar datos personales y detalles locales innecesarios. El estado de cada fase se registra en `PROGRESS.md`.
 - Maven verifica un mínimo de 80 % de cobertura global de instrucciones, además del umbral de dominio existente.
+- GitHub Actions prepara para revisión un parche de valores Helm con el digest verificado de GHCR. Se difiere la actualización automática de la rama GitOps a la fase de despliegue.
 
 ### Deprecated
 
@@ -34,6 +37,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 ### Security
 
 - Exclusión de archivos de entorno, claves, credenciales y artefactos locales en Git y en el contexto de Docker. El ejemplo de entorno queda disponible con la contraseña vacía.
+- Acciones fijadas por SHA, binario Trivy verificado mediante SHA-256, imágenes base fijadas por digest y permiso de escritura a GHCR limitado al trabajo de publicación.
 
 [keep-a-changelog]: https://keepachangelog.com/es-ES/1.1.0/
 [semver]: https://semver.org/lang/es/

@@ -3,6 +3,7 @@
 .github
 .agents
 .codex
+**/AGENTS.md
 **/.env
 **/.env.*
 **/.envrc

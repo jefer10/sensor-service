@@ -4,7 +4,7 @@ Proyecto académico de arquitectura de software: API de mediciones IoT simuladas
 
 El código original del proyecto se distribuye bajo [Apache License 2.0](LICENSE). La decisión está documentada en el [ADR-017](docs/adr/ADR-017.md).
 
-**Portal de documentación:** [GitHub Pages](https://REPLACE_OWNER.github.io/sensor-service/) (URL prevista; reemplazar el usuario y publicar Pages).
+**Portal de documentación:** [GitHub Pages](https://jefer10.github.io/sensor-service/) (URL prevista, publicación pendiente).
 
 [Estado del proyecto](PROGRESS.md) · [Historial de cambios](CHANGELOG.md) · [Decisiones de arquitectura](docs/adr/index.md)
 
@@ -46,13 +46,15 @@ Reportes locales: `target/surefire-reports/`, `target/failsafe-reports/`, `targe
 
 ## GitHub público y CI
 
-1. Crear un repositorio público vacío llamado `sensor-service`. Sustituir `REPLACE_OWNER` en README y `argocd/application-dev.yaml`.
-2. Configurar SonarQube Cloud (proyecto público, desactivar análisis automático si corresponde). En GitHub Settings → Secrets and variables → Actions crear `SONAR_TOKEN` como secret y `SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY` como variables. Configurar el Quality Gate.
-3. Habilitar Pages con fuente GitHub Actions. Proteger `main`: revisar cambios y requerir CI antes del merge. No otorgar escritura a personas no confiables; el runner de GitHub no recibe credenciales de Kubernetes. Restringir cambios a `gitops` a publicación autorizada; comprobar permisos del GITHUB_TOKEN.
-4. Subir código a `main`; observar Actions. La CI valida, construye y publica GHCR, y crea/actualiza `gitops` con el SHA. Hacer público el paquete GHCR (Packages → Package settings → visibility) para permitir pull sin credenciales. No sobrescribir tags SHA.
-5. Verificar que Pages esté publicado y corregir el enlace de README con su URL real.
+Destino autorizado: [jefer10/sensor-service](https://github.com/jefer10/sensor-service) · [GitHub Actions](https://github.com/jefer10/sensor-service/actions). El estado de ejecución y los enlaces verificados se registran en [PROGRESS.md](PROGRESS.md).
 
-Los PR se prueban sin secretos ni publicación; Sonar se exige en main antes de liberar. Si Sonar no está configurado, se detiene la publicación, deliberadamente. Reportes como artefactos (no se publican automáticamente en Pages aún).
+`Validate` ejecuta Maven, JaCoCo, PIT, Helm y Trivy en un runner GitHub-hosted. `Build and scan` empaqueta la aplicación y analiza la imagen resultante. Los PR se validan con permisos de lectura, sin credenciales de SonarQube Cloud ni publicación. Los reportes de calidad y Trivy quedan como artefactos del run.
+
+1. Importar el repositorio público en SonarQube Cloud con el plan gratuito. Seleccionar análisis por CI y desactivar el análisis automático. Usar el Quality Gate del proyecto y comprobar el resultado del primer análisis.
+2. En GitHub, abrir **Settings → Secrets and variables → Actions**. Guardar `SONAR_TOKEN` como *repository secret* y `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY` como *repository variables*, usando los valores exactos de SonarQube Cloud. Crear `RELEASE_ENABLED=true` una vez verificada esa configuración. La publicación requiere un Quality Gate aprobado.
+3. Ejecutar **CI and DevSecOps** en `main`. `Publish to GHCR` recibe la imagen ya analizada, verifica su identidad, publica con tag SHA y registra el digest. Tras la primera publicación, revisar **Packages → Package settings → Change visibility** y hacer público el paquete si todavía es privado. Validar un pull anónimo usando el digest del registro.
+4. Exigir `Validate` y `Build and scan` en las revisiones de `main`. El workflow genera un parche de valores Helm para revisión. La escritura en `gitops` y la sincronización de ArgoCD corresponden a la fase de despliegue.
+5. En la fase del portal, habilitar Pages con fuente GitHub Actions y la variable `PAGES_ENABLED=true`. Verificar la URL y publicar ADR y diagramas interactivos de Archify revisados.
 
 ## Kubernetes y ArgoCD
 
@@ -67,7 +69,7 @@ kubectl -n dev create secret generic sensor-db --from-literal="password=$pw"
 Remove-Variable pw
 ```
 
-Después de un CI exitoso y GHCR público, editar el URL del manifiesto y ejecutar:
+Tras validar la publicación en GHCR y autorizar el despliegue, confirmar la estrategia de sincronización, configurar la fuente GitOps del manifiesto y ejecutar:
 
 ```powershell
 kubectl apply -f argocd/application-dev.yaml
@@ -90,11 +92,11 @@ ADR en `docs/adr/`, renderizados por MkDocs en Pages. Generar los diagramas Arch
 
 ## Pendientes antes de la entrega
 
-- Completar las pruebas automatizadas y validar Helm, CI y ArgoCD. Consultar las comprobaciones realizadas en [PROGRESS.md](PROGRESS.md).
+- Verificar la CI en GitHub y validar el despliegue con ArgoCD. Consultar las comprobaciones realizadas en [PROGRESS.md](PROGRESS.md).
 - Definir la estrategia de migraciones para PostgreSQL. El SQL del MVP crea la estructura inicial si no existe.
 - Seguridad de API de demostración y ngrok; no abrir consolas de administración ni métricas.
 - Prometheus/Grafana, HPA con Metrics Server y k6 (ampliaciones opcionales).
 - Publicar reportes revisados, portal, diagramas Archify y video. Reemplazar placeholders.
-- Revisar versiones, dependencias y escaneo de imagen. Fijar digests de acciones/imágenes para endurecer cadena de suministro.
+- Revisar y actualizar periódicamente las versiones, los digests de las imágenes y los resultados de escaneo.
 
-El entorno de desarrollo se ha validado con Docker Compose. La publicación del repositorio, el portal y el despliegue en Kubernetes están pendientes.
+El entorno de desarrollo se ha validado con Docker Compose. Consultar el estado de la publicación, el portal y Kubernetes en [PROGRESS.md](PROGRESS.md).
