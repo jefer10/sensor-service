@@ -68,7 +68,6 @@ def fake():
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
     thread.start()
     service.url = f"http://127.0.0.1:{server.server_address[1]}"
-    service.port = server.server_address[1]
     yield service
     server.shutdown()
     server.server_close()
@@ -149,17 +148,24 @@ def test_connection_refused_while_starting_is_retried_until_timeout():
         checker.wait_until_ready("http://127.0.0.1:1", timeout=1, clock=lambda: next(ticks), sleep=lambda _: None)
 
 
-def test_main_prints_a_summary_and_succeeds(fake, capsys):
-    exit_code = checker.main(["--http-port", str(fake.port), "--management-port", str(fake.port), "--expected-commit", COMMIT])
+@pytest.fixture
+def fake_at_fixed_urls(fake, monkeypatch):
+    monkeypatch.setattr(checker, "HTTP_URL", fake.url)
+    monkeypatch.setattr(checker, "MANAGEMENT_URL", fake.url)
+    return fake
+
+
+def test_main_prints_a_summary_and_succeeds(fake_at_fixed_urls, capsys):
+    exit_code = checker.main(["--expected-commit", COMMIT])
 
     assert exit_code == 0
     assert "- Result: PASSED" in capsys.readouterr().out
 
 
-def test_main_reports_a_broken_contract_as_a_failure(fake, capsys):
-    fake.commit = "0" * 40
+def test_main_reports_a_broken_contract_as_a_failure(fake_at_fixed_urls, capsys):
+    fake_at_fixed_urls.commit = "0" * 40
 
-    exit_code = checker.main(["--http-port", str(fake.port), "--management-port", str(fake.port), "--expected-commit", COMMIT, "--timeout", "1"])
+    exit_code = checker.main(["--expected-commit", COMMIT, "--timeout", "1"])
 
     assert exit_code == 1
     assert "Smoke test FAILED" in capsys.readouterr().out
@@ -168,10 +174,10 @@ def test_main_reports_a_broken_contract_as_a_failure(fake, capsys):
 @pytest.mark.parametrize(
     "arguments",
     [
-        ["--http-port", "80", "--management-port", "18081", "--expected-commit", COMMIT],
-        ["--http-port", "18080", "--management-port", "70000", "--expected-commit", COMMIT],
-        ["--http-port", "18080", "--management-port", "18081", "--expected-commit", "main"],
-        ["--http-port", "not-a-port", "--management-port", "18081", "--expected-commit", COMMIT],
+        [],
+        ["--expected-commit", "main"],
+        ["--expected-commit", COMMIT.upper()],
+        ["--expected-commit", COMMIT, "--http-port", "80"],
     ],
 )
 def test_invalid_arguments_are_rejected(arguments):
@@ -181,10 +187,9 @@ def test_invalid_arguments_are_rejected(arguments):
     assert exit_info.value.code == 2
 
 
-def test_command_line_exit_code_fails_the_pipeline_step(fake, monkeypatch):
-    fake.commit = "local"
-    argv = ["check-running-service.py", "--http-port", str(fake.port), "--management-port", str(fake.port), "--expected-commit", COMMIT]
-    monkeypatch.setattr("sys.argv", argv)
+def test_command_line_exit_code_fails_the_pipeline_step(monkeypatch):
+    # Nothing listens on the fixed ports during the unit tests, so readiness times out.
+    monkeypatch.setattr("sys.argv", ["check-running-service.py", "--expected-commit", COMMIT, "--timeout", "0"])
 
     with pytest.raises(SystemExit) as exit_info:
         runpy.run_path(str(SCRIPTS_DIR / "check-running-service.py"), run_name="__main__")
@@ -192,5 +197,6 @@ def test_command_line_exit_code_fails_the_pipeline_step(fake, monkeypatch):
     assert exit_info.value.code == 1
 
 
-def test_service_urls_always_target_the_loopback_interface():
-    assert checker.loopback_url(18080) == "http://127.0.0.1:18080"
+def test_service_urls_are_fixed_on_the_loopback_interface():
+    assert checker.HTTP_URL == "http://127.0.0.1:18080"
+    assert checker.MANAGEMENT_URL == "http://127.0.0.1:18081"

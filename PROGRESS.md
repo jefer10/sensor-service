@@ -160,6 +160,8 @@ En el [run 48187591090](https://github.com/jefer10/sensor-service/actions/runs/4
 
 - **Causa.** La URL se armaba como `f"http://{HOST}:..."` y Sonar no puede deducir que `HOST` es loopback, dirección que la regla exime. Los PR no ejecutan Sonar porque no reciben `SONAR_TOKEN`, por diseño, así que el hallazgo solo aparece tras integrar.
 - **Corrección** (rama `fix/sonar-loopback-http`): `loopback_url(port)` construye la URL con `127.0.0.1` literal. No se desactiva la regla ni se marca falso positivo. pytest: 70 pruebas, 100 % de cobertura.
+- **Segundo hallazgo.** Tras integrar el PR #7 (squash `18b4387`), el [run 48190260666](https://github.com/jefer10/sensor-service/actions/runs/48190260666) volvió a fallar, ahora por `new_security_rating` C: `pythonsecurity:S8703` (SSRF). Con el host literal, el análisis de taint siguió `--http-port` desde la línea de comandos hasta `urlopen` sin reconocer el validador `port()`, igual que pasó con S8707 en la fase 1. Tampoco se publicó ninguna imagen.
+- **Corrección definitiva** (rama `fix/sonar-smoke-fixed-ports`): `HTTP_URL` y `MANAGEMENT_URL` son constantes (`127.0.0.1:18080` y `:18081`) y se eliminan los argumentos de puerto y las variables `SMOKE_*_PORT`; el script solo recibe el commit esperado, que nunca forma parte de una URL. pytest: 70 pruebas, 100 % de cobertura. Prueba funcional real local contra `sensor-service:build-once-local` aprobada, con limpieza verificada.
 - **Lección.** Un script nuevo de CI puede pasar los PR y fallar en el análisis de `main`. Antes de integrar, revisar las reglas de seguridad de Sonar aplicables al código Python nuevo.
 
 ## Orden restante
