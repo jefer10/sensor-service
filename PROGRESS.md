@@ -1,0 +1,82 @@
+# Estado de implementación
+
+- **Última actualización** 2026-12-08 (America/Bogota).
+- **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
+- **Fase actual** Git local y archivos de seguimiento.
+- **Estado general** MVP local funcional. La automatización y el despliegue externo están por validar.
+- **Último commit relevante** `chore: registra la línea base funcional`. Consultar el SHA con `git log -1 --oneline`.
+
+## Estado por componente
+
+| Componente | Estado | Evidencia o siguiente comprobación |
+| --- | --- | --- |
+| Java y Maven | COMPLETADO Y VALIDADO | JDK 21.0.11 local, Maven 3.9.16 y bytecode del artefacto versión 61 (Java 17). Spring Boot 4.0.10 conforme al POM |
+| Git | COMPLETADO Y VALIDADO | Git 2.49.0, repositorio inicializado en `main`, sin remotos. Índice de 54 archivos revisado con `git diff --cached --check` y búsqueda de patrones de credenciales. `AGENTS.md` se conserva localmente |
+| Pruebas iniciales y calidad local | COMPLETADO Y VALIDADO | 6 pruebas aprobadas con Surefire, gate de dominio de JaCoCo aprobado, PIT 3/3 |
+| Docker y Docker Compose | COMPLETADO Y VALIDADO | Motor 29.6.1, Compose 5.3.0. `docker compose config --quiet` y `docker compose build app` pasaron con las exclusiones actualizadas. El contenedor en ejecución usa Temurin 17.0.21.1 y escucha en `127.0.0.1:8080` |
+| PostgreSQL 16 | COMPLETADO Y VALIDADO | Contenedor `healthy`. Las tres mediciones de `smoke-1716db3709` se recuperaron después de reiniciar la API y la base y se volvieron a consultar durante esta fase. Volumen `sensor-service_sensor_data` |
+| Swagger, REST y Actuator | COMPLETADO Y VALIDADO | Swagger y OpenAPI HTTP 200. En Swagger, POST HTTP 201 y GET de historial y versión HTTP 200. Readiness interna `UP` en 8081 |
+| Herramientas auxiliares | COMPLETADO Y VALIDADO | kubectl cliente 1.36.1, Helm 4.3.3, Python 3.13.3, pip 25.0.1, Node.js 24.14.0 y npm 11.9.0. Helm está instalado por WinGet y esta terminal requirió la ruta completa |
+| Helm | COMPLETADO Y VALIDADO | `helm lint` pasó para valores por defecto, dev y prod. `helm template` renderizó dev con una réplica de API, prod con dos y PostgreSQL con una. Instalación pendiente |
+| Kubernetes local | PENDIENTE | `kubectl config current-context` devuelve que no hay contexto. Falta habilitar y verificar el clúster |
+| ArgoCD | IMPLEMENTADO SIN VALIDAR | Existe `argocd/application-dev.yaml` para la rama `gitops`, con URL provisional. Instalación y sincronización pendientes |
+| GitHub Actions, Trivy y GHCR | IMPLEMENTADO SIN VALIDAR | Workflow inicial de calidad, imagen y actualización GitOps. Repositorio público, ejecución, escaneo y publicación pendientes |
+| SonarQube Cloud | IMPLEMENTADO SIN VALIDAR | Paso de análisis y espera del Quality Gate en el workflow. Proyecto, configuración y resultado externo pendientes |
+| MkDocs y GitHub Pages | IMPLEMENTADO SIN VALIDAR | Sitio y workflow declarados, 16 ADR navegables en la estructura. MkDocs no está instalado en el Python consultado. Compilación y publicación pendientes |
+| Archify | PENDIENTE | Se recibieron dos imágenes de referencia, correspondientes al despliegue objetivo y a las capas del microservicio. Falta generar y validar los diagramas interactivos desde el código |
+| Observabilidad | EN PROGRESO | Readiness de Actuator validada. Endpoint de métricas configurado, pendiente comprobar su consumo. Prometheus, Grafana, Metrics Server, HPA y k6 pendientes |
+| ngrok y video | PENDIENTE | Se requieren autorización para el túnel, protección de la API, URL verificable y evidencia del despliegue |
+
+Los estados **COMPLETADO Y VALIDADO**, **IMPLEMENTADO SIN VALIDAR**, **EN PROGRESO**, **PENDIENTE** y **BLOQUEADO** aplican al alcance indicado en cada fila.
+
+## Resultados de las pruebas
+
+`mvn --offline -B verify` aprobó 6 pruebas (5 de la política de temperatura y 1 del servicio de aplicación), con 0 fallos, 0 errores y 0 omitidas. Gate vigente de JaCoCo: 80 % de líneas en la clase de dominio. El gate global de instrucciones de 80 % se habilitará al alcanzarlo.
+
+| JaCoCo 0.8.14, instrucciones | Línea base antes de ajustar `recordedAt` | Medición vigente |
+| --- | ---: | ---: |
+| Global | 52/197 (26 % en el HTML) | 56/201 (27,9 %) |
+| Dominio | 8/8 (100 %) | 8/8 (100 %) |
+| Aplicación | 89 % en el HTML | 48/53 (90,6 %) |
+| API, infraestructura y paquete raíz | 0 % | 0 % |
+
+`mvn --offline -B pitest:mutationCoverage` aprobó el umbral de 80 % con 100 % de Mutation Coverage y 100 % de Test Strength en `TemperaturePolicy`. Eliminó los 3 mutantes y no hubo supervivientes. PIT registró cobertura de líneas 1/2 en la clase mutada. Ese indicador es distinto de la cobertura de instrucciones de JaCoCo. Reportes locales en `target/site/jacoco/` y `target/pit-reports/`.
+
+En la prueba local de HTTP, 39,9 y 40 °C devolvieron `alert=false` y 40,1 °C devolvió `alert=true`. Humedad 101 y humedad ausente devolvieron HTTP 400. POST y GET devolvieron la misma marca temporal con precisión de microsegundos tras la corrección. El endpoint de versión responde `0.1.0` y `commit=local` para el build de Compose.
+
+## Problemas, soluciones y controles
+
+- [x] Alinear el POM a Java 17, como ya lo exigían el Dockerfile y el runner de CI. JDK 21 permanece disponible en Windows.
+- [x] Normalizar los timestamps a microsegundos antes del INSERT. El valor de POST y el leído de PostgreSQL conservan la misma precisión.
+- [x] Proteger la configuración local. `.env` existe y `git check-ignore` confirma su exclusión junto con `target`, credenciales de ejemplo, claves y temporales. `.env.example` mantiene el valor vacío. Se excluyeron los archivos auxiliares de la herramienta local `.github/modernize/`.
+- [x] Validar el chart con Helm sin aplicar recursos. El ejecutable existe aunque no figure en el PATH de esta terminal.
+- [x] Registrar la línea base en Git con la identidad del perfil de GitHub configurada solo en este repositorio y su dirección `noreply`.
+- [ ] Agregar regresiones de aplicación y MockMvc. Incorporar Testcontainers y Failsafe con PostgreSQL propio de las pruebas.
+- [ ] Elevar la cobertura a 80 % global y activar el gate tras comprobarlo.
+- [ ] Preparar licencia con el usuario, configurar CI y dependencias externas después de la autorización de publicación.
+- [ ] Completar despliegue, GitOps, documentación, Archify, Pages, observabilidad, túnel y video según el orden acordado.
+
+**Riesgos y deuda:** la API local carece de autenticación, la cadena CI/GitOps aún no tiene una ejecución externa, PostgreSQL requiere estrategia de migraciones y réplica/backup según el objetivo futuro. El clúster y ngrok dependen del PC. La revisión de versiones, digests y hallazgos de Trivy corresponde a la fase de publicación. El esquema SQL inicial y los dos modelos de almacenamiento (Compose y StatefulSet) requieren validaciones propias.
+
+## Orden restante
+
+1. Mejorar las pruebas de aplicación, MockMvc, Testcontainers, cobertura y validación final de Compose.
+2. Con autorización, crear el repositorio público y configurar Actions, SonarQube Cloud, Trivy y GHCR.
+3. Habilitar Kubernetes local, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps.
+4. Generar diagramas Archify, completar ADR y MkDocs y publicar Pages cuando se autorice.
+5. Incorporar observabilidad, HPA y k6 como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
+
+## Comandos para continuar
+
+```powershell
+git status --short --branch
+git diff --cached --stat
+git diff --cached --check
+mvn -B verify
+mvn -B pitest:mutationCoverage
+docker compose ps
+docker compose exec -T app curl -fsS http://127.0.0.1:8081/actuator/health/readiness
+Invoke-RestMethod http://127.0.0.1:8080/api/version
+```
+
+Para continuar desde otra conversación, consultar `AGENTS.md` si está disponible localmente, además de [CHANGELOG.md](CHANGELOG.md), [README.md](README.md) y los [ADR](docs/adr/index.md). Verificar primero los resultados y el commit reales.

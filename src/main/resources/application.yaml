@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: sensor-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/sensors}
+    username: ${DB_USER:sensors}
+    password: ${DB_PASSWORD}
+  sql:
+    init:
+      mode: always
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

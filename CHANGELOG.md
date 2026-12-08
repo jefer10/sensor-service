@@ -1,0 +1,35 @@
+# Registro de cambios
+
+Los cambios relevantes de Sensor Service se registran en este archivo. El formato sigue [Keep a Changelog][keep-a-changelog] y el versionamiento sigue [Semantic Versioning][semver]. El POM declara `0.1.0`. El contenido permanece en `Unreleased` hasta que exista una publicación.
+
+## [Unreleased]
+
+### Added
+
+- Microservicio Spring Boot con API REST para registrar y consultar mediciones de sensores simulados, Swagger/OpenAPI, Actuator y endpoint de versión.
+- Persistencia JDBC en PostgreSQL, esquema inicial y volumen con nombre en Docker Compose.
+- Dockerfile multietapa con ejecución mediante usuario sin privilegios y entorno de desarrollo Docker Compose.
+- Pruebas unitarias con JUnit y Mockito, cobertura de JaCoCo y mutación de la política de temperatura con PIT.
+- Chart Helm inicial con valores por defecto y overrides dev y prod. Manifiesto inicial de ArgoCD y workflows de GitHub Actions para CI/GitOps y Pages. El despliegue y los workflows externos están pendientes de validación.
+- ADR y estructura inicial de MkDocs. Archivos de seguimiento de implementación e historial de cambios.
+- Comprobación local de Swagger, respuestas REST, regla de alerta y persistencia después de reiniciar PostgreSQL y la aplicación.
+
+### Changed
+
+- Las instrucciones para agentes se mantienen en el archivo local `AGENTS.md`. El estado de cada fase se registra en `PROGRESS.md`.
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+- Objetivo de compilación Java 17, compatible con el Dockerfile y el JDK 21 de desarrollo.
+- Normalización de `recordedAt` a microsegundos para conservar el mismo instante al consultar el registro en PostgreSQL.
+
+### Security
+
+- Exclusión de archivos de entorno, claves, credenciales y artefactos locales en Git y en el contexto de Docker. El ejemplo de entorno queda disponible con la contraseña vacía.
+
+[keep-a-changelog]: https://keepachangelog.com/es-ES/1.1.0/
+[semver]: https://semver.org/lang/es/

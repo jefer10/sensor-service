@@ -1,0 +1,115 @@
+name: CI and GitOps release
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', 'README.md', 'mkdocs.yml', 'requirements-docs.txt', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Unit tests, package and coverage
+        run: mvn -B clean verify
+      - name: Mutation testing
+        run: mvn -B pitest:mutationCoverage
+      - name: SonarQube Cloud (trusted main only)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORG: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          test -n "$SONAR_TOKEN" && test -n "$SONAR_ORG" && test -n "$SONAR_KEY" || { echo 'Configure SonarQube Cloud first'; exit 1; }
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.organization="$SONAR_ORG" -Dsonar.projectKey="$SONAR_KEY" -Dsonar.qualitygate.wait=true
+      - uses: azure/setup-helm@v4
+        with: {version: 'v3.19.0'}
+      - name: Helm validation
+        run: |
+          helm lint helm/sensor-service -f helm/sensor-service/values-dev.yaml
+          helm lint helm/sensor-service -f helm/sensor-service/values-prod.yaml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-${{ github.sha }}
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+            target/pit-reports/
+          if-no-files-found: warn
+          retention-days: 30
+  image:
+    needs: quality
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Image reference
+        id: image
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Build
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: docker build --build-arg COMMIT_SHA="$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" .
+      - name: Scan image
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: '${{ steps.image.outputs.ref }}:${{ github.sha }}'
+          format: table
+          output: trivy.txt
+          severity: CRITICAL
+          exit-code: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-${{ github.sha }}
+          path: trivy.txt
+          if-no-files-found: warn
+      - name: Publish
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+      - name: Update GitOps branch (no direct access to cluster)
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || { echo 'Main advanced; newer run will release'; exit 1; }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin gitops >/dev/null; then
+            git fetch origin gitops
+            git switch -C gitops origin/gitops
+          else
+            git switch -c gitops
+          fi
+          git restore --source="$GITHUB_SHA" --staged --worktree helm/sensor-service
+          python - <<'EOF'
+          import os, pathlib, re
+          p = pathlib.Path('helm/sensor-service/values.yaml')
+          s = p.read_text()
+          s = re.sub(r'(?m)^  repository: .*$', '  repository: '+os.environ['IMAGE'], s)
+          s = re.sub(r'(?m)^  tag: .*$', '  tag: '+os.environ['GITHUB_SHA'], s)
+          p.write_text(s)
+          EOF
+          git add helm/sensor-service
+          git diff --cached --quiet || git commit -m "deploy: ${GITHUB_SHA} (run ${GITHUB_RUN_ID})"
+          git push origin HEAD:gitops
+          echo "Published $IMAGE:$GITHUB_SHA; ArgoCD will reconcile when online." >> "$GITHUB_STEP_SUMMARY"

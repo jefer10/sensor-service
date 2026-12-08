@@ -1,0 +1,20 @@
+# Decisiones arquitectónicas
+
+Estado: propuestas de la implementación inicial, pendientes de validación.
+
+- [ADR-001: Arquitectura por capas con puerto de persistencia](ADR-001.md)
+- [ADR-002: Java 17 y Spring Boot](ADR-002.md)
+- [ADR-003: Docker](ADR-003.md)
+- [ADR-004: Kubernetes local](ADR-004.md)
+- [ADR-005: Helm](ADR-005.md)
+- [ADR-006: ArgoCD y GitOps](ADR-006.md)
+- [ADR-007: GitHub-hosted Runner](ADR-007.md)
+- [ADR-008: SonarQube Cloud](ADR-008.md)
+- [ADR-009: PostgreSQL y PVC](ADR-009.md)
+- [ADR-010: Mutation Testing](ADR-010.md)
+- [ADR-011: Trivy](ADR-011.md)
+- [ADR-012: Observabilidad](ADR-012.md)
+- [ADR-013: ngrok](ADR-013.md)
+- [ADR-014: Archify](ADR-014.md)
+- [ADR-015: Repositorio público y Pages](ADR-015.md)
+- [ADR-016: Trazabilidad SHA](ADR-016.md)
