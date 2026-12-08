@@ -131,7 +131,7 @@ Rama `feature/build-once-jar`. Implementación del [ADR-019](docs/adr/ADR-019.md
 | Maven Central en `docker build` | Descarga completa en cada imagen; HTTP 429 en 2 ejecuciones | Sin acceso |
 | Contexto de `docker build` | Lista de exclusión | Lista de permitidos. CI: solo el JAR (34,46 MB). Desarrollo: `pom.xml` y código Java (29,47 kB) |
 | Prueba de la imagen | Ninguna antes de Trivy | `smoke-test-image.sh` contra PostgreSQL 16 efímero |
-| Paso de construcción en CI | 27 a 31 s en 5 ejecuciones exitosas | Pendiente de medir en Actions |
+| Paso de construcción en CI | `Build the image` de 27 a 31 s en 5 ejecuciones exitosas; job `Build and scan` de 68 a 83 s | Descarga del JAR 2 s + verificación 0 s + `Package` 8 s; prueba funcional 15 s (control nuevo); job `Build and scan` 59 s |
 
 **Validación local:**
 
@@ -142,6 +142,15 @@ Rama `feature/build-once-jar`. Implementación del [ADR-019](docs/adr/ADR-019.md
 - El `Dockerfile` de desarrollo construyó con su nueva lista de permitidos (`sensor-service:dev-context-check`, 95 s).
 - pytest: 69 pruebas, 100 % de cobertura (193 sentencias y 68 ramas), incluido `check-running-service.py`.
 - Compose, sus contenedores, la imagen `sensor-service-app:latest` y el volumen `sensor-service_sensor_data` no se modificaron. Las imágenes locales de prueba `sensor-service:build-once-local` y `sensor-service:dev-context-check` se conservan.
+
+**Validación en GitHub Actions ([run 48185210497](https://github.com/jefer10/sensor-service/actions/runs/48185210497), PR #6, primer intento, sin HTTP 429):**
+
+- `Validate` (73 s): 21 Surefire + 4 Failsafe, PIT 3/3 y pytest 69 pruebas con 100 % de cobertura. JAR `sensor-service-0.1.0.jar` con SHA-256 `56dc79bbc5b3c9082f8e26315a4f27ed3ab192c31aec7d023c1b14e5694d5a2f`, artefacto `app-jar-<sha>` de 31 MB comprimido y 14 días de retención.
+- `Build and scan` (59 s): checksum verificado contra la salida de Validate y contra el `.sha256`. Contexto de 34,46 MB y `app.jar: OK` dentro del build. Sin acceso a Maven Central.
+- Prueba funcional: `/api/version` devolvió el commit del run (`0210ae2`, el merge del PR), 40,0 °C sin alerta, 40,1 °C con alerta, 2 mediciones en el historial y OpenAPI HTTP 200.
+- Trivy de imagen: 148 hallazgos, 0 bloqueantes. Trivy de código: 82 hallazgos, 0 bloqueantes. El nuevo es `DS-0026` (LOW, sin `HEALTHCHECK`) en `Dockerfile.ci`, igual al existente en `Dockerfile`; Kubernetes usa las probes de readiness y liveness.
+- El SHA-256 del JAR difiere del local (`59678bcb…`) porque el JAR de Maven no es reproducible byte a byte: incluye marcas de tiempo. Dentro del run, el checksum coincidió en Validate, en la descarga, en el build y en la etiqueta de la imagen. Mejora opcional: fijar `project.build.outputTimestamp`.
+- `Publish to GHCR` se omite en los PR por diseño. La comprobación de la etiqueta de checksum y el digest se hará en el run de `main`.
 
 ## Orden restante
 
