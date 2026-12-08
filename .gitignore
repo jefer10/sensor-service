@@ -24,6 +24,9 @@ id_ed25519
 *.swp
 *.bak
 __pycache__/
+.pytest_cache/
+.coverage
+.coverage.*
 .venv/
 Thumbs.db
 .idea/

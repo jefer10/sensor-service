@@ -15,6 +15,10 @@
     <sonar.organization>jefer10</sonar.organization>
     <sonar.projectKey>jefer10_sensor-service</sonar.projectKey>
     <sonar.coverage.jacoco.xmlReportPaths>${project.reporting.outputDirectory}/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    <!-- Python CI scripts (.github/scripts) are sources by default; their pytest suite is test code. -->
+    <sonar.tests>${project.basedir}/src/test/java,${project.basedir}/src/test/python</sonar.tests>
+    <sonar.python.version>3.12</sonar.python.version>
+    <sonar.python.coverage.reportPaths>${project.build.directory}/coverage-python.xml</sonar.python.coverage.reportPaths>
   </properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
