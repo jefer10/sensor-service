@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Repositorio público publicado. Validación de CI/DevSecOps en curso.
+- **Fase actual** Integración de SonarQube Cloud sobre el pipeline público ya validado.
 - **Estado general** MVP local funcional. La ejecución de CI, el Quality Gate remoto y GHCR se verifican por separado. GitOps conserva la generación de un parche revisable para una fase posterior.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
 
@@ -26,7 +26,7 @@
 | GitHub Actions | COMPLETADO Y VALIDADO | [Primer run](https://github.com/jefer10/sensor-service/actions/runs/48159794668) de `main`, SHA `3f6758b`. `Validate` y `Build and scan` aprobados. Artefactos JaCoCo, PIT, Surefire, Failsafe y Trivy descargados y comprobados |
 | GHCR | PENDIENTE | El primer run omitió publicación y generación del parche GitOps. Hacen falta el Quality Gate remoto y la habilitación de `RELEASE_ENABLED` antes de publicar y verificar el pull público por digest |
 | Trivy | COMPLETADO Y VALIDADO | v0.77.0 verificado por SHA-256 y ejecutado localmente y en Actions. Fuente y Helm renderizado: 81 hallazgos de configuración. Imagen: 148 vulnerabilidades de gravedad media o baja. Cero críticos y cero secretos detectados en ambos reportes. Se conservan todos los hallazgos |
-| SonarQube Cloud | IMPLEMENTADO SIN VALIDAR | Paso de análisis y espera del Quality Gate en CI. Importación del proyecto, configuración y resultado remoto pendientes |
+| SonarQube Cloud | EN PROGRESO | [Proyecto público verificado](https://sonarcloud.io/project/overview?id=jefer10_sensor-service). Presencia de `SONAR_TOKEN` comprobada por nombre. El análisis inicial carecía de Quality Gate calculado. Pendiente verificar el primer análisis desde `ci.yml` |
 | MkDocs local | COMPLETADO Y VALIDADO | `mkdocs build --strict` con dependencias en un directorio temporal. Comprobados el índice, la evaluación y los enlaces y páginas de los 16 ADR |
 | GitHub Pages | IMPLEMENTADO SIN VALIDAR | Workflow declarado. Publicación y comprobación de la URL pendientes |
 | Archify | PENDIENTE | Se recibieron dos imágenes de referencia, correspondientes al despliegue objetivo y a las capas del microservicio. Falta generar y validar los diagramas interactivos desde el código |

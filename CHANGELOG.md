@@ -38,6 +38,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 
 - Exclusión de archivos de entorno, claves, credenciales y artefactos locales en Git y en el contexto de Docker. El ejemplo de entorno queda disponible con la contraseña vacía.
 - Acciones fijadas por SHA, binario Trivy verificado mediante SHA-256, imágenes base fijadas por digest y permiso de escritura a GHCR limitado al trabajo de publicación.
+- SonarScanner for Maven fijado a 5.8.0.7211, compatible con Maven 3.9. El análisis de `main` importa el XML combinado de JaCoCo y `Publish to GHCR` exige un Quality Gate exitoso.
 
 [keep-a-changelog]: https://keepachangelog.com/es-ES/1.1.0/
 [semver]: https://semver.org/lang/es/

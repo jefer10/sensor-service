@@ -46,12 +46,12 @@ Reportes locales: `target/surefire-reports/`, `target/failsafe-reports/`, `targe
 
 ## GitHub público y CI
 
-Repositorio público: [jefer10/sensor-service](https://github.com/jefer10/sensor-service) · [GitHub Actions](https://github.com/jefer10/sensor-service/actions). El estado de ejecución y los enlaces verificados se registran en [PROGRESS.md](PROGRESS.md).
+Repositorio público: [jefer10/sensor-service](https://github.com/jefer10/sensor-service) · [GitHub Actions](https://github.com/jefer10/sensor-service/actions) · [SonarQube Cloud](https://sonarcloud.io/project/overview?id=jefer10_sensor-service). El estado de ejecución y los enlaces verificados se registran en [PROGRESS.md](PROGRESS.md).
 
 `Validate` ejecuta Maven, JaCoCo, PIT, Helm y Trivy en un runner GitHub-hosted. `Build and scan` empaqueta la aplicación y analiza la imagen resultante. Los PR se validan con permisos de lectura, sin credenciales de SonarQube Cloud ni publicación. Los reportes de calidad y Trivy quedan como artefactos del run.
 
-1. Importar el repositorio público en SonarQube Cloud con el plan gratuito. Seleccionar análisis por CI y desactivar el análisis automático. Usar el Quality Gate del proyecto y comprobar el resultado del primer análisis.
-2. En GitHub, abrir **Settings → Secrets and variables → Actions**. Guardar `SONAR_TOKEN` como *repository secret* y `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY` como *repository variables*, usando los valores exactos de SonarQube Cloud. Crear `RELEASE_ENABLED=true` una vez verificada esa configuración. La publicación requiere un Quality Gate aprobado.
+1. El proyecto público usa análisis por CI de SonarQube Cloud. `pom.xml` fija el scanner Maven y contiene la organización, la clave y la ruta del XML de JaCoCo. La ejecución de `verify` reúne la cobertura de Surefire y Failsafe en ese XML.
+2. GitHub Actions usa el secreto `SONAR_TOKEN` únicamente en el paso de análisis de `main`. `Validate` espera el Quality Gate y expone el resultado a la publicación. `RELEASE_ENABLED=true` habilita la entrega a GHCR cuando el gate y el escaneo de imagen aprueban.
 3. Ejecutar **CI and DevSecOps** en `main`. `Publish to GHCR` recibe la imagen ya analizada, verifica su identidad, publica con tag SHA y registra el digest. Tras la primera publicación, revisar **Packages → Package settings → Change visibility** y hacer público el paquete si todavía es privado. Validar un pull anónimo usando el digest del registro.
 4. Exigir `Validate` y `Build and scan` en las revisiones de `main`. El workflow genera un parche de valores Helm para revisión. La escritura en `gitops` y la sincronización de ArgoCD corresponden a la fase de despliegue.
 5. En la fase del portal, habilitar Pages con fuente GitHub Actions y la variable `PAGES_ENABLED=true`. Verificar la URL y publicar ADR y diagramas interactivos de Archify revisados.
