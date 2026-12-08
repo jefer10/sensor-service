@@ -46,7 +46,7 @@ Reportes locales: `target/surefire-reports/`, `target/failsafe-reports/`, `targe
 
 ## GitHub público y CI
 
-Destino autorizado: [jefer10/sensor-service](https://github.com/jefer10/sensor-service) · [GitHub Actions](https://github.com/jefer10/sensor-service/actions). El estado de ejecución y los enlaces verificados se registran en [PROGRESS.md](PROGRESS.md).
+Repositorio público: [jefer10/sensor-service](https://github.com/jefer10/sensor-service) · [GitHub Actions](https://github.com/jefer10/sensor-service/actions). El estado de ejecución y los enlaces verificados se registran en [PROGRESS.md](PROGRESS.md).
 
 `Validate` ejecuta Maven, JaCoCo, PIT, Helm y Trivy en un runner GitHub-hosted. `Build and scan` empaqueta la aplicación y analiza la imagen resultante. Los PR se validan con permisos de lectura, sin credenciales de SonarQube Cloud ni publicación. Los reportes de calidad y Trivy quedan como artefactos del run.
 
