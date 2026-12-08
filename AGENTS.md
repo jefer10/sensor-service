@@ -55,6 +55,7 @@ El acceso remoto de evaluación usa ngrok Agent en Windows y un dominio de desar
 - JaCoCo mide instrucciones a nivel global y de dominio. Mantener durante `verify` los gates de líneas de dominio ≥80 % e instrucciones globales ≥80 %, con objetivo de instrucciones de dominio de 100 %. Conservar el alcance y las clases para evitar inflar la métrica.
 - PIT y el plugin JUnit5 mantienen el umbral de mutación de 80 % sobre la lógica de dominio. Analizar supervivientes y ampliar a aplicación solo si aporta valor. Informar el alcance medido. No se requiere Arcmutate Spring para la política independiente.
 - Exigir compilación exitosa, todas las pruebas unitarias y de integración aprobadas, Quality Gate de SonarQube Cloud en verde, duplicación de código nuevo ≤3 %, cero vulnerabilidades críticas detectadas y validaciones Helm y Docker exitosas. Trivy bloquea imágenes con hallazgos críticos según la configuración vigente. No reportar un gate externo como aprobado sin su resultado.
+- Mantener organización, proyecto, scanner Maven fijado y ruta del XML combinado de JaCoCo en `pom.xml`. En `ci.yml`, usar `SONAR_TOKEN` desde GitHub Secrets únicamente en `main` y esperar el Quality Gate antes de habilitar la publicación. El proyecto usa análisis por CI.
 - Publicar únicamente reportes revisados de JaCoCo, PIT y Trivy. Enlazar evidencias de Actions y SonarQube, registrando versión y retención.
 
 ## Git, CI/CD y seguridad
