@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Java y Maven | COMPLETADO Y VALIDADO | JDK 21.0.11 local, Maven 3.9.16 y bytecode del artefacto versión 61 (Java 17). Spring Boot 4.0.10 conforme al POM |
 | Git | COMPLETADO Y VALIDADO | Git 2.49.0, repositorio inicializado en `main`, sin remotos. Índice de 54 archivos revisado con `git diff --cached --check` y búsqueda de patrones de credenciales. `AGENTS.md` se conserva localmente |
-| Pruebas unitarias y calidad local | COMPLETADO Y VALIDADO | 7 pruebas aprobadas con Surefire, gate de dominio de JaCoCo aprobado, PIT 3/3 |
+| Pruebas unitarias y REST | COMPLETADO Y VALIDADO | 21 pruebas aprobadas con Surefire, incluidas 14 con MockMvc. Gate de dominio de JaCoCo aprobado, PIT 3/3 en dominio |
 | Docker y Docker Compose | COMPLETADO Y VALIDADO | Motor 29.6.1, Compose 5.3.0. `docker compose config --quiet` y `docker compose build app` pasaron con las exclusiones actualizadas. El contenedor en ejecución usa Temurin 17.0.21.1 y escucha en `127.0.0.1:8080` |
 | PostgreSQL 16 | COMPLETADO Y VALIDADO | Contenedor `healthy`. Las tres mediciones de `smoke-1716db3709` se recuperaron después de reiniciar la API y la base y se volvieron a consultar durante esta fase. Volumen `sensor-service_sensor_data` |
 | Swagger, REST y Actuator | COMPLETADO Y VALIDADO | Swagger y OpenAPI HTTP 200. En Swagger, POST HTTP 201 y GET de historial y versión HTTP 200. Readiness interna `UP` en 8081 |
@@ -31,14 +31,16 @@ Los estados **COMPLETADO Y VALIDADO**, **IMPLEMENTADO SIN VALIDAR**, **EN PROGRE
 
 ## Resultados de las pruebas
 
-`mvn --offline -B verify` aprobó 7 pruebas (5 de la política de temperatura y 2 del servicio de aplicación), con 0 fallos, 0 errores y 0 omitidas. La línea base aprobó 6. Gate vigente de JaCoCo: 80 % de líneas en la clase de dominio. El gate global de instrucciones de 80 % se habilitará al alcanzarlo.
+`mvn --offline -B verify` aprobó 21 pruebas de Surefire (5 de la política de temperatura, 2 de aplicación y 14 de la API con MockMvc), con 0 fallos, 0 errores y 0 omitidas. Gate vigente de JaCoCo: 80 % de líneas en la clase de dominio. El gate global de instrucciones de 80 % se habilitará al alcanzarlo.
 
 | JaCoCo 0.8.14, instrucciones | Línea base antes de ajustar `recordedAt` | Medición vigente |
 | --- | ---: | ---: |
-| Global | 52/197 (26 % en el HTML) | 61/201 (30,3 %) |
+| Global | 52/197 (26 % en el HTML) | 108/201 (53,7 %) |
 | Dominio | 8/8 (100 %) | 8/8 (100 %) |
 | Aplicación | 89 % en el HTML | 53/53 (100 %) |
-| API, infraestructura y paquete raíz | 0 % | 0 % |
+| API | 0 % | 44/44 (100 %) |
+| Infraestructura | 0 % | 0/88 (0 %) |
+| Paquete raíz | 0 % | 3/8 (37,5 %) |
 
 La línea base posterior al ajuste de `recordedAt` cubrió 56/201 instrucciones globales (27,9 %) y 48/53 en aplicación (90,6 %).
 
@@ -54,7 +56,8 @@ En la prueba local de HTTP, 39,9 y 40 °C devolvieron `alert=false` y 40,1 °C d
 - [x] Validar el chart con Helm sin aplicar recursos. El ejecutable existe aunque no figure en el PATH de esta terminal.
 - [x] Registrar la línea base en Git con la identidad del perfil de GitHub configurada solo en este repositorio y su dirección `noreply`.
 - [x] Agregar regresiones de aplicación para la precisión de `recordedAt` y la consulta por sensor.
-- [ ] Agregar MockMvc e incorporar Testcontainers y Failsafe con PostgreSQL propio de las pruebas.
+- [x] Verificar con MockMvc el JSON, los códigos HTTP y el rechazo de campos, identificadores y JSON inválidos. Spring MVC aplica `HandlerMethodValidationException` al validar la ruta junto con el cuerpo.
+- [ ] Incorporar Testcontainers y Failsafe con PostgreSQL propio de las pruebas.
 - [ ] Elevar la cobertura a 80 % global y activar el gate tras comprobarlo.
 - [ ] Preparar licencia con el usuario, configurar CI y dependencias externas después de la autorización de publicación.
 - [ ] Completar despliegue, GitOps, documentación, Archify, Pages, observabilidad, túnel y video según el orden acordado.

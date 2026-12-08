@@ -14,6 +14,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - ADR y estructura inicial de MkDocs. Archivos de seguimiento de implementación e historial de cambios.
 - Comprobación local de Swagger, respuestas REST, regla de alerta y persistencia después de reiniciar PostgreSQL y la aplicación.
 - Regresiones del servicio de aplicación para la precisión de `recordedAt` y la consulta del historial por sensor.
+- Pruebas MockMvc de mediciones, historial, errores de validación y metadatos de versión.
 
 ### Changed
 
