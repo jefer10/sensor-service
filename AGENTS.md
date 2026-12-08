@@ -26,7 +26,8 @@ Priorizar un MVP funcional. Durante cada etapa explicar qué se modifica, por qu
 | `src/main/java/co/edu/demo/sensor/domain` | Regla `TemperaturePolicy`, independiente de Spring y JDBC |
 | `src/main/java/co/edu/demo/sensor/infrastructure` | Adaptador `JdbcMeasurementRepository` que implementa el puerto y accede a PostgreSQL |
 | `src/main/resources` y `src/test/java` | Configuración, esquema y pruebas |
-| `Dockerfile` y `compose.yaml` | Empaquetado y entorno de desarrollo |
+| `Dockerfile` y `compose.yaml` | Imagen y entorno de desarrollo con Docker Compose |
+| `Dockerfile.ci` y `Dockerfile.ci.dockerignore` | Imagen de CI que empaqueta el JAR verificado, sin recompilar ([ADR-019](docs/adr/ADR-019.md)) |
 | `helm/`, `argocd/`, `.github/workflows/` | Despliegue declarativo y automatización |
 | `docs/` y `mkdocs.yml` | Portal, arquitectura, evaluación y ADR |
 | `.github/scripts`, `src/test/python` y `pyproject.toml` | Scripts Python de CI, sus pruebas pytest y configuración de cobertura |
@@ -66,6 +67,7 @@ El acceso remoto de evaluación usa ngrok Agent en Windows y un dominio de desar
 
 - Crear un primer commit local con una línea base real. Usar `main` y Conventional Commits. Hacer commits pequeños por responsabilidad, al finalizar una etapa validada. No reconstruir historia ni usar identidades inventadas. Revisar índice y secretos antes de cada commit. Validar el flujo de branches y PR antes de publicar.
 - Relacionar Issue → rama → PR revisado → SHA en `main` → run de GitHub Actions → pruebas/gates → imagen GHCR con SHA inmutable y/o digest → commit en `gitops` → revisión y sync de ArgoCD → rolling update en Kubernetes → salud y `/api/version`.
+- Aplicar *Build Once*: la imagen publicada contiene el JAR que `mvn verify` probó en `Validate`, transferido como artefacto y verificado por SHA-256 en cada paso. `Dockerfile.ci` no compila. Antes de Trivy, la imagen pasa la prueba funcional `smoke-test-image.sh`. Mantener sincronizados la imagen base y el usuario de `Dockerfile` y `Dockerfile.ci`.
 - Usar GitHub Actions para compilar, ejecutar Maven/JaCoCo/PIT, consultar SonarQube Cloud, validar Helm, construir y escanear con Trivy. Publicar solo tras los gates. En la fase CI/DevSecOps generar un parche Helm como artefacto, sin escribir en `gitops`. La automatización de esa rama requiere validar antes la estrategia, el token, los permisos, las protecciones y la prevención de bucles. Los PR validan con permisos de lectura y sin secretos privilegiados.
 - ArgoCD consulta Git mediante conexión saliente. CI carece de acceso y credenciales del clúster. No ejecutar código sin revisión en el PC. Registrar SHA de código, run ID, digest/imagen, revisión GitOps, sync de ArgoCD y versión real. El éxito de CI y el de CD requieren evidencias propias. Si el PC está apagado, CI puede avanzar y la sincronización local queda pendiente.
 - Usar GitHub Secrets y Kubernetes Secrets aprovisionados fuera de Git. Revisar logs y archivos candidatos. Excluir `.env`, credenciales, claves, artefactos y temporales. No revelar secretos ni exponer PostgreSQL, Kubernetes, ArgoCD, Docker Engine, métricas o consolas a Internet.

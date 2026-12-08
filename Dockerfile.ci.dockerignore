@@ -1,0 +1,4 @@
+# Build context allow-list for Dockerfile.ci: BuildKit uses this file instead of
+# .dockerignore. Only the verified application JAR may reach the image build.
+*
+!target/sensor-service-*.jar

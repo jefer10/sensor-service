@@ -52,13 +52,22 @@ python -m venv .venv
 
 pytest exige al menos 80 % de cobertura de los scripts y escribe `target/coverage-python.xml`, que SonarQube Cloud importa junto con el XML de JaCoCo. Ejecutarlo después de `mvn clean verify`, porque `clean` borra `target/`.
 
+Para reproducir localmente la imagen de CI con el JAR verificado (requiere Docker y Git Bash; no toca la imagen ni los volúmenes de Compose):
+
+```bash
+mvn -B clean verify
+sha=$(sha256sum target/sensor-service-0.1.0.jar | cut -d ' ' -f 1)
+docker build -f Dockerfile.ci --build-arg "COMMIT_SHA=$(git rev-parse HEAD)" --build-arg "JAR_SHA256=$sha" -t sensor-service:build-once-local .
+IMAGE=sensor-service:build-once-local EXPECTED_COMMIT=$(git rev-parse HEAD) PYTHON=python bash .github/scripts/smoke-test-image.sh
+```
+
 Reportes locales: `target/surefire-reports/`, `target/failsafe-reports/`, `target/site/jacoco/index.html` y `target/pit-reports/index.html`. Consultar [PROGRESS.md](PROGRESS.md) para las métricas medidas y el estado de los gates.
 
 ## GitHub público y CI
 
 Repositorio público: [jefer10/sensor-service](https://github.com/jefer10/sensor-service) · [GitHub Actions](https://github.com/jefer10/sensor-service/actions) · [SonarQube Cloud](https://sonarcloud.io/project/overview?id=jefer10_sensor-service). El estado de ejecución y los enlaces verificados se registran en [PROGRESS.md](PROGRESS.md).
 
-`Validate` ejecuta Maven, JaCoCo, PIT, pytest, Helm y Trivy en un runner GitHub-hosted. `Build and scan` empaqueta la aplicación y analiza la imagen resultante. Los PR se validan con permisos de lectura, sin credenciales de SonarQube Cloud ni publicación. Los reportes de calidad y Trivy quedan como artefactos del run.
+`Validate` ejecuta Maven, JaCoCo, PIT, pytest, Helm y Trivy en un runner GitHub-hosted. `Build and scan` no vuelve a compilar ([ADR-019](docs/adr/ADR-019.md)). Descarga el JAR que `Validate` probó, verifica su SHA-256 y lo empaqueta con `Dockerfile.ci`. Luego arranca la imagen contra un PostgreSQL efímero para comprobar `/api/version`, la regla de alerta, el historial y OpenAPI, y por último la analiza con Trivy. El job `Dev image build` construye y prueba el `Dockerfile` de Compose solo cuando cambian `Dockerfile`, `.dockerignore` o `pom.xml`. Los PR se validan con permisos de lectura, sin credenciales de SonarQube Cloud ni publicación. Los reportes de calidad y Trivy quedan como artefactos del run.
 
 1. El proyecto público usa análisis por CI de SonarQube Cloud. `pom.xml` fija el scanner Maven y contiene la organización, la clave y la ruta del XML de JaCoCo. La ejecución de `verify` reúne la cobertura de Surefire y Failsafe en ese XML.
 2. GitHub Actions usa el secreto `SONAR_TOKEN` únicamente en los pasos de SonarQube de `main`. `Validate` espera el Quality Gate (*Sonar way*, código nuevo) y luego ejecuta el gate global del [ADR-018](docs/adr/ADR-018.md): análisis del mismo commit, cobertura global ≥80 %, cero vulnerabilidades y seguridad A. Su resultado habilita la publicación. `RELEASE_ENABLED=true` habilita la entrega a GHCR cuando el gate y el escaneo de imagen aprueban.

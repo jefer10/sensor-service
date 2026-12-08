@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Calidad y seguridad **cerrada y validada** el 2026-12-08. Siguiente fase, pendiente de la revisión del usuario: Kubernetes local, Helm por ambientes y ArgoCD.
+- **Fase actual** *Build Once* ([ADR-019](docs/adr/ADR-019.md)): la imagen empaqueta el JAR que `Validate` probó, sin recompilar. Rama `feature/build-once-jar`, pendiente de revisión del usuario. Kubernetes y ArgoCD esperan la validación de esta mejora.
 - **Estado general** MVP local funcional. SonarQube Cloud con 0 vulnerabilidades, seguridad A y 99,5 % de cobertura global. Imagen `9bf8082` publicada en GHCR tras pasar todos los gates. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
@@ -110,19 +110,55 @@ Ningún hallazgo se marcó como falso positivo ni se desactivaron reglas. La pá
 
 **Revisión del pipeline:** se conservan el evento `pull_request` (sin `pull_request_target`), los permisos de lectura por defecto, `packages: write` solo en `Publish to GHCR`, `persist-credentials: false`, `SONAR_TOKEN` solo en los pasos de `main` y la publicación solo desde `main` con `RELEASE_ENABLED`. Los PR de forks no reciben secretos. El token de Sonar llega al gate global por variable de entorno y no se imprime.
 
-**Análisis automático de SonarQube:** desactivado según evidencia indirecta. El análisis `5bf41165` (21:12, sin versión, `175d869`) corresponde a un análisis automático. El análisis por CI de las 21:42 terminó con éxito, y SonarQube Cloud lo rechaza mientras el automático está activo. Confirmarlo visualmente en **Administration → Analysis Method**.
+**Análisis automático de SonarQube:** desactivado. El usuario lo confirmó con una captura de **Administration → Analysis Method** el 2026-12-08: el interruptor *Automatic analysis* está apagado y la página indica que el análisis se realiza desde CI.
 
 **Validaciones locales:** `mvn -B -ntp clean verify` con 21 Surefire y 4 Failsafe aprobadas, JaCoCo 196/201 instrucciones (97,5 %) y 23/24 líneas; `mvn -B -ntp pitest:mutationCoverage` con 3/3 mutantes eliminados; `python -m pytest` con 52 aprobadas, 1 omitida y 100 % de cobertura (51 aprobadas tras la segunda corrección); `mkdocs build --strict` aprobado; YAML de ambos workflows parseado; búsqueda de patrones de secretos en los cambios sin resultados.
 
 **Resultado final:** el análisis `23cfeb19` cerró los 4 `S8707` restantes el 2026-12-08 a las 22:35 UTC. Los 7 hallazgos figuran como FIXED.
 
-**Deuda nueva:** Maven Central devolvió HTTP 429 en 4 ejecuciones. La caché de `setup-java` solo se guarda cuando el job termina en verde, y `docker build` descarga todas las dependencias en cada imagen. Propuesta pendiente de decisión del usuario: reutilizar en la imagen el JAR verificado en `Validate`, o añadir una caché de BuildKit.
+**Deuda del HTTP 429 de Maven Central (mitigada por el ADR-019):** Maven Central devolvió HTTP 429 en 4 ejecuciones. Con *Build Once*, `docker build` ya no accede a Maven. El riesgo restante está en `Validate` cuando la caché de `setup-java` no existe, porque solo se guarda si el job termina en verde.
 
 **Bloqueos y deuda:** Gitleaks no está instalado localmente; Trivy cubre los secretos en CI. La ejecución de actionlint mediante Docker fue denegada por la política de permisos de la sesión, así que la sintaxis de los workflows se valida en GitHub. El análisis Sonar solo corre en `main`, por lo que la configuración de `sonar.tests` y del XML Python se comprueba tras integrar el PR. El paquete GHCR no se puede listar con el token actual de `gh` (falta `read:packages`).
 
+## Fase Build Once (2026-12-08)
+
+Rama `feature/build-once-jar`. Implementación del [ADR-019](docs/adr/ADR-019.md), elegida por el usuario frente a la caché de BuildKit.
+
+| Aspecto | Antes | Después |
+| --- | --- | --- |
+| Compilaciones por commit | 2: `mvn verify` y `mvn package -DskipTests` dentro de Docker | 1: `mvn verify` |
+| Binario publicado | Recompilado sin pruebas | El JAR probado, con SHA-256 verificado en Validate, en el build y en Publish |
+| Maven Central en `docker build` | Descarga completa en cada imagen; HTTP 429 en 2 ejecuciones | Sin acceso |
+| Contexto de `docker build` | Lista de exclusión | Lista de permitidos. CI: solo el JAR (34,46 MB). Desarrollo: `pom.xml` y código Java (29,47 kB) |
+| Prueba de la imagen | Ninguna antes de Trivy | `smoke-test-image.sh` contra PostgreSQL 16 efímero |
+| Paso de construcción en CI | `Build the image` de 27 a 31 s en 5 ejecuciones exitosas; job `Build and scan` de 68 a 83 s | Descarga del JAR 2 s + verificación 0 s + `Package` 8 s; prueba funcional 15 s (control nuevo); job `Build and scan` 59 s |
+
+**Validación local:**
+
+- `mvn -B -ntp clean verify` aprobado. JAR `sensor-service-0.1.0.jar` de 34.447.227 bytes, SHA-256 `59678bcb3c2d4c5fe4e0ef0c3cd880e63cc42260fb5f80a43f2f4398da51d3d4`.
+- `docker build -f Dockerfile.ci` en 11 s. El contexto transferido fue de 34,46 MB, el tamaño del JAR. El checksum se verificó dentro del build (`app.jar: OK`). La imagen usa el usuario `10001:10001` y lleva las etiquetas de revisión y de checksum.
+- Casos negativos: con un checksum erróneo o ausente el build falla y no se crea ninguna imagen.
+- `smoke-test-image.sh` aprobó en 28 s. `/api/version` devolvió el SHA esperado, 40,0 °C no generó alerta y 40,1 °C sí, el historial devolvió 2 mediciones y OpenAPI respondió 200. Con un SHA esperado incorrecto la prueba falla. En ambos casos se eliminaron los contenedores, la red y los volúmenes anónimos de la prueba.
+- El `Dockerfile` de desarrollo construyó con su nueva lista de permitidos (`sensor-service:dev-context-check`, 95 s).
+- pytest: 69 pruebas, 100 % de cobertura (193 sentencias y 68 ramas), incluido `check-running-service.py`.
+- Compose, sus contenedores, la imagen `sensor-service-app:latest` y el volumen `sensor-service_sensor_data` no se modificaron. Las imágenes locales de prueba `sensor-service:build-once-local` y `sensor-service:dev-context-check` se conservan.
+
+**Validación en GitHub Actions ([run 48185210497](https://github.com/jefer10/sensor-service/actions/runs/48185210497), PR #6, primer intento, sin HTTP 429):**
+
+- `Validate` (73 s): 21 Surefire + 4 Failsafe, PIT 3/3 y pytest 69 pruebas con 100 % de cobertura. JAR `sensor-service-0.1.0.jar` con SHA-256 `56dc79bbc5b3c9082f8e26315a4f27ed3ab192c31aec7d023c1b14e5694d5a2f`, artefacto `app-jar-<sha>` de 31 MB comprimido y 14 días de retención.
+- `Build and scan` (59 s): checksum verificado contra la salida de Validate y contra el `.sha256`. Contexto de 34,46 MB y `app.jar: OK` dentro del build. Sin acceso a Maven Central.
+- Prueba funcional: `/api/version` devolvió el commit del run (`0210ae2`, el merge del PR), 40,0 °C sin alerta, 40,1 °C con alerta, 2 mediciones en el historial y OpenAPI HTTP 200.
+- Trivy de imagen: 148 hallazgos, 0 bloqueantes. Trivy de código: 82 hallazgos, 0 bloqueantes. El nuevo es `DS-0026` (LOW, sin `HEALTHCHECK`) en `Dockerfile.ci`, igual al existente en `Dockerfile`; Kubernetes usa las probes de readiness y liveness.
+- El SHA-256 del JAR difiere del local (`59678bcb…`) porque el JAR de Maven no es reproducible byte a byte: incluye marcas de tiempo. Dentro del run, el checksum coincidió en Validate, en la descarga, en el build y en la etiqueta de la imagen. Mejora opcional: fijar `project.build.outputTimestamp`.
+- `Publish to GHCR` se omite en los PR por diseño. La comprobación de la etiqueta de checksum y el digest se hará en el run de `main`.
+
+**Job condicional `Dev image build` (opción 2 elegida por el usuario):** construye el `Dockerfile` de desarrollo y le aplica `smoke-test-image.sh` solo si cambian `Dockerfile`, `.dockerignore` o `pom.xml` respecto de la base del PR o del push anterior; en `workflow_dispatch`, ramas nuevas o base desconocida siempre construye. Es independiente y no condiciona `Publish to GHCR`. La lógica de detección se probó localmente: PR contra `main` con cambio de `.dockerignore` → `true`; push solo de documentación → `false`; `before` con ceros, ejecución manual y base inexistente → `true`.
+
+En el [run 48187591090](https://github.com/jefer10/sensor-service/actions/runs/48187591090) (PR #6, commit `baf182a`) todo terminó en verde: `Validate` 66 s, `Build and scan` 53 s y `Dev image build` 51 s en paralelo con `Validate`. El job detectó el cambio de `.dockerignore`, construyó la imagen de desarrollo en 29 s con un contexto de 29,39 kB y la prueba funcional aprobó en 16 s: `/api/version` con el commit del run, 40,0 °C sin alerta, 40,1 °C con alerta y OpenAPI HTTP 200. La duración total del workflow no aumentó, porque el job corre en paralelo.
+
 ## Orden restante
 
-1. Revisión del usuario de la fase de calidad y seguridad. Decidir la mitigación del HTTP 429 de Maven Central en `docker build`.
+1. Revisión del usuario del PR de *Build Once*. Comprobar en Actions el JAR, la prueba funcional, Trivy y, tras integrar en `main`, la publicación con el checksum en GHCR.
 2. En la fase posterior, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps en Kubernetes.
 3. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.

@@ -1,34 +1,21 @@
-**/target
-.git
-.github
-.agents
-.codex
-**/AGENTS.md
+# Build context allow-list for the development Dockerfile (Docker Compose).
+# `mvn package` only needs the POM and the Java sources; -DskipTests still compiles tests.
+# Dockerfile.ci uses its own allow-list in Dockerfile.ci.dockerignore.
+*
+!pom.xml
+!src/main/
+!src/test/java/
+
+# Second barrier: never send secrets or local artifacts even if they appear under src/.
 **/.env
 **/.env.*
-**/.envrc
-**/.aws
-**/.kube
-**/.m2
-**/credentials.json
-**/secrets.yaml
-**/secrets.yml
-**/id_rsa
-**/id_ed25519
 **/*.pem
 **/*.key
 **/*.p12
 **/*.pfx
 **/*.jks
-**/*.log
-**/*.tmp
-**/*.swp
-**/*.bak
+**/credentials.json
+**/secrets.yaml
+**/secrets.yml
+**/target
 **/__pycache__
-**/.pytest_cache
-**/.coverage
-**/.venv
-docs
-site
-.idea
-.vscode

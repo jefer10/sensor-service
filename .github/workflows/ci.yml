@@ -37,6 +37,10 @@ jobs:
     outputs:
       # Publication requires the Sonar Quality Gate (new code) and the overall gate.
       sonar-gate: ${{ steps.sonar-overall.outcome }}
+      # Build Once (ADR-019): the JAR tested here is the one packaged and published.
+      jar-name: ${{ steps.jar.outputs.name }}
+      jar-sha256: ${{ steps.jar.outputs.sha256 }}
+      jar-artifact-id: ${{ steps.jar-artifact.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +54,30 @@ jobs:
       - name: Compile, test and verify JaCoCo gates
         id: tests
         run: mvn -B -ntp clean verify
+      - name: Record the verified JAR checksum
+        id: jar
+        run: |
+          shopt -s nullglob
+          jars=(target/sensor-service-*.jar)
+          if (( ${#jars[@]} != 1 )); then
+            echo "::error::Expected exactly one application JAR in target/, found ${#jars[@]}."
+            exit 1
+          fi
+          name="${jars[0]#target/}"
+          (cd target && sha256sum "$name" > "$name.sha256")
+          sha256="$(cut -d ' ' -f 1 "target/$name.sha256")"
+          printf 'name=%s\nsha256=%s\n' "$name" "$sha256" >> "$GITHUB_OUTPUT"
+      - name: Upload the verified JAR
+        id: jar-artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-jar-${{ github.sha }}
+          path: |
+            target/${{ steps.jar.outputs.name }}
+            target/${{ steps.jar.outputs.name }}.sha256
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
       - name: Verify PIT gate
         id: pit
         run: mvn -B -ntp pitest:mutationCoverage
@@ -135,11 +163,14 @@ jobs:
           TRIVY_RESULT: ${{ steps.trivy.outcome }}
           SONAR_RESULT: ${{ steps.sonar.outcome }}
           SONAR_OVERALL_RESULT: ${{ steps.sonar-overall.outcome }}
+          JAR_NAME: ${{ steps.jar.outputs.name }}
+          JAR_SHA256: ${{ steps.jar.outputs.sha256 }}
         run: |
           {
             printf '## Validaciones\n\n'
             printf -- '- Commit validado: `%s`\n- Ejecución: `%s`, intento `%s`\n' \
               "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf -- '- JAR verificado: `%s`, SHA-256 `%s`\n' "${JAR_NAME:-pendiente}" "${JAR_SHA256:-pendiente}"
             if [[ -n "$PR_NUMBER" ]]; then
               printf -- '- Pull request: #%s (origen `%s`)\n' "$PR_NUMBER" "$PR_SHA"
             fi
@@ -161,15 +192,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the image
+      - name: Download the JAR verified by Validate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.validate.outputs.jar-artifact-id }}
+          path: target
+      - name: Verify the JAR checksum
+        env:
+          JAR_NAME: ${{ needs.validate.outputs.jar-name }}
+          JAR_SHA256: ${{ needs.validate.outputs.jar-sha256 }}
+        run: |
+          [[ "$JAR_NAME" =~ ^sensor-service-[0-9A-Za-z.-]+\.jar$ && "$JAR_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          # The checksum recorded by Validate must match both the file and its companion .sha256.
+          printf '%s  %s\n' "$JAR_SHA256" "target/$JAR_NAME" | sha256sum --check --strict
+          (cd target && sha256sum --check --strict "$JAR_NAME.sha256")
+      - name: Package the verified JAR without recompiling
         id: image
+        env:
+          JAR_NAME: ${{ needs.validate.outputs.jar-name }}
+          JAR_SHA256: ${{ needs.validate.outputs.jar-sha256 }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
-          docker build --build-arg "COMMIT_SHA=$GITHUB_SHA" \
+          docker build --file Dockerfile.ci \
+            --build-arg "COMMIT_SHA=$GITHUB_SHA" \
+            --build-arg "JAR_FILE=target/$JAR_NAME" \
+            --build-arg "JAR_SHA256=$JAR_SHA256" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label org.opencontainers.image.licenses=Apache-2.0 \
             --tag "$image" .
           printf 'ref=%s\nid=%s\n' "$image" "$(docker image inspect --format '{{.Id}}' "$image")" >> "$GITHUB_OUTPUT"
+      - name: Smoke test the packaged image
+        id: smoke
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: bash .github/scripts/smoke-test-image.sh | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install verified Trivy binary
         run: bash .github/scripts/install-trivy.sh
       - name: Scan the built image
@@ -208,10 +265,53 @@ jobs:
         if: always()
         env:
           IMAGE: ${{ steps.image.outputs.ref }}
+          JAR_SHA256: ${{ needs.validate.outputs.jar-sha256 }}
+          SMOKE_RESULT: ${{ steps.smoke.outcome }}
           TRIVY_RESULT: ${{ steps.trivy.outcome }}
         run: |
-          printf '## Imagen\n\n- Imagen construida: `%s`\n- Trivy: %s\n' \
-            "${IMAGE:-pendiente}" "$TRIVY_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          printf '## Imagen\n\n- Imagen construida: `%s`\n- JAR empaquetado: SHA-256 `%s`\n- Prueba funcional: %s\n- Trivy: %s\n' \
+            "${IMAGE:-pendiente}" "${JAR_SHA256:-pendiente}" "$SMOKE_RESULT" "$TRIVY_RESULT" >> "$GITHUB_STEP_SUMMARY"
+
+  # The published image comes from Dockerfile.ci (ADR-019). This job guards the Docker
+  # Compose development image: it builds and smoke-tests Dockerfile only when its inputs
+  # change. It does not gate publication.
+  dev-image:
+    name: Dev image build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect changes to the development image inputs
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          inputs=(Dockerfile .dockerignore pom.xml)
+          # Build when the base cannot be compared (manual run, new branch, rewritten history).
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]] \
+            || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            changed=true
+          elif git diff --quiet "$BASE_SHA" "$GITHUB_SHA" -- "${inputs[@]}"; then
+            changed=false
+          else
+            changed=true
+          fi
+          printf 'changed=%s\n' "$changed" >> "$GITHUB_OUTPUT"
+          printf '## Imagen de desarrollo\n\n- Cambios en Dockerfile, .dockerignore o pom.xml: %s\n' "$changed" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build the development image
+        id: build
+        if: steps.changes.outputs.changed == 'true'
+        run: docker build --build-arg "COMMIT_SHA=$GITHUB_SHA" --tag "sensor-service-dev:$GITHUB_SHA" .
+      - name: Smoke test the development image
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          IMAGE: sensor-service-dev:${{ github.sha }}
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: bash .github/scripts/smoke-test-image.sh | tee -a "$GITHUB_STEP_SUMMARY"
 
   publish:
     name: Publish to GHCR
@@ -234,16 +334,19 @@ jobs:
       - name: Load and verify the same image Trivy scanned
         env:
           EXPECTED_IMAGE_ID: ${{ needs.build.outputs.local-image-id }}
+          EXPECTED_JAR_SHA256: ${{ needs.validate.outputs.jar-sha256 }}
         run: |
           docker load -i "$RUNNER_TEMP/approved-image.tar.gz"
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
           test "$(docker image inspect --format '{{.Id}}' "$image")" = "$EXPECTED_IMAGE_ID"
           test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
           test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$image")" = "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          test "$(docker image inspect --format '{{index .Config.Labels "co.edu.demo.sensor.jar.sha256"}}' "$image")" = "$EXPECTED_JAR_SHA256"
       - name: Push commit tag and verify registry digest
         id: push
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JAR_SHA256: ${{ needs.validate.outputs.jar-sha256 }}
         run: |
           repository="ghcr.io/${GITHUB_REPOSITORY,,}"
           image="$repository:$GITHUB_SHA"
@@ -262,8 +365,8 @@ jobs:
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           docker manifest inspect "$repository@$digest" >/dev/null
           printf 'repository=%s\ndigest=%s\n' "$repository" "$digest" >> "$GITHUB_OUTPUT"
-          printf '## GHCR\n\n- Etiqueta: `%s`\n- Referencia verificada: `%s@%s`\n' \
-            "$image" "$repository" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          printf '## GHCR\n\n- Commit: `%s`\n- JAR SHA-256: `%s`\n- Etiqueta: `%s`\n- Referencia verificada: `%s@%s`\n' \
+            "$GITHUB_SHA" "$JAR_SHA256" "$image" "$repository" "$digest" >> "$GITHUB_STEP_SUMMARY"
 
   gitops-preview:
     name: Prepare Helm patch
