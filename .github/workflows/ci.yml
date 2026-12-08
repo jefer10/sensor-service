@@ -9,9 +9,11 @@ on:
       - 'docs/**'
       - 'README.md'
       - 'AGENTS.md'
+      - 'CLAUDE.md'
       - 'PROGRESS.md'
       - 'CHANGELOG.md'
       - 'mkdocs.yml'
+      - 'requirements-docs.in'
       - 'requirements-docs.txt'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -33,7 +35,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
-      sonar-gate: ${{ steps.sonar.outcome }}
+      # Publication requires the Sonar Quality Gate (new code) and the overall gate.
+      sonar-gate: ${{ steps.sonar-overall.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +53,16 @@ jobs:
       - name: Verify PIT gate
         id: pit
         run: mvn -B -ntp pitest:mutationCoverage
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install hash-locked Python test dependencies
+        # Wheels only (no setup scripts) and every file verified against its lock hash.
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary :all: --require-hashes -r requirements-ci.txt
+      - name: Test CI scripts with coverage gate
+        id: python-tests
+        run: python -m pytest
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v4.3.3
@@ -87,6 +100,13 @@ jobs:
           fi
           mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
             -Dsonar.qualitygate.wait=true
+      - name: SonarQube overall gate
+        id: sonar-overall
+        if: steps.sonar.outcome == 'success'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          python .github/scripts/sonar-overall-gate.py jefer10_sensor-service | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload validation reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -97,6 +117,7 @@ jobs:
             target/failsafe-reports/
             target/site/jacoco/
             target/pit-reports/
+            target/coverage-python.xml
             ${{ runner.temp }}/trivy-source.txt
           if-no-files-found: warn
           overwrite: true
@@ -108,9 +129,11 @@ jobs:
           PR_SHA: ${{ github.event.pull_request.head.sha }}
           TESTS_RESULT: ${{ steps.tests.outcome }}
           PIT_RESULT: ${{ steps.pit.outcome }}
+          PYTHON_RESULT: ${{ steps.python-tests.outcome }}
           HELM_RESULT: ${{ steps.helm.outcome }}
           TRIVY_RESULT: ${{ steps.trivy.outcome }}
           SONAR_RESULT: ${{ steps.sonar.outcome }}
+          SONAR_OVERALL_RESULT: ${{ steps.sonar-overall.outcome }}
         run: |
           {
             printf '## Validaciones\n\n'
@@ -119,8 +142,10 @@ jobs:
             if [[ -n "$PR_NUMBER" ]]; then
               printf -- '- Pull request: #%s (origen `%s`)\n' "$PR_NUMBER" "$PR_SHA"
             fi
-            printf -- '- Maven, pruebas y JaCoCo: %s\n- PIT: %s\n- Helm: %s\n- Trivy de código: %s\n- Sonar Quality Gate: %s\n' \
-              "$TESTS_RESULT" "$PIT_RESULT" "$HELM_RESULT" "$TRIVY_RESULT" "$SONAR_RESULT"
+            printf -- '- Maven, pruebas y JaCoCo: %s\n- PIT: %s\n- Pruebas y cobertura Python: %s\n' \
+              "$TESTS_RESULT" "$PIT_RESULT" "$PYTHON_RESULT"
+            printf -- '- Helm: %s\n- Trivy de código: %s\n- Sonar Quality Gate: %s\n- Sonar gate global: %s\n' \
+              "$HELM_RESULT" "$TRIVY_RESULT" "$SONAR_RESULT" "$SONAR_OVERALL_RESULT"
           } >> "$GITHUB_STEP_SUMMARY"
 
   build:

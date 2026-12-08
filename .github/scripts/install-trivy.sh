@@ -8,7 +8,9 @@ install_dir="$RUNNER_TEMP/sensor-trivy-bin"
 mkdir -p "$install_dir"
 cd "$install_dir"
 
-curl --fail --silent --show-error --location --retry 3 \
+# Release downloads redirect to a CDN: allow HTTPS only, for the request and every redirect.
+curl --proto '=https' --proto-redir '=https' --tlsv1.2 \
+  --fail --silent --show-error --location --retry 3 \
   --output "$archive" "https://github.com/aquasecurity/trivy/releases/download/v${version}/${archive}"
 printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check --strict
 tar -xzf "$archive" trivy

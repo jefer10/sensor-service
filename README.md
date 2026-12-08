@@ -42,17 +42,27 @@ mvn -B pitest:mutationCoverage
 
 `verify` exige al menos 80 % de cobertura global de instrucciones y 80 % de cobertura de líneas en `TemperaturePolicy`. PIT exige al menos 80 % de mutación en el dominio.
 
+Los scripts Python del pipeline (`.github/scripts`) tienen sus propias pruebas en `src/test/python`. Se instalan desde un lockfile con hashes, en un entorno virtual que no se versiona:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install --only-binary :all: --require-hashes -r requirements-ci.txt
+.venv\Scripts\python -m pytest
+```
+
+pytest exige al menos 80 % de cobertura de los scripts y escribe `target/coverage-python.xml`, que SonarQube Cloud importa junto con el XML de JaCoCo. Ejecutarlo después de `mvn clean verify`, porque `clean` borra `target/`.
+
 Reportes locales: `target/surefire-reports/`, `target/failsafe-reports/`, `target/site/jacoco/index.html` y `target/pit-reports/index.html`. Consultar [PROGRESS.md](PROGRESS.md) para las métricas medidas y el estado de los gates.
 
 ## GitHub público y CI
 
 Repositorio público: [jefer10/sensor-service](https://github.com/jefer10/sensor-service) · [GitHub Actions](https://github.com/jefer10/sensor-service/actions) · [SonarQube Cloud](https://sonarcloud.io/project/overview?id=jefer10_sensor-service). El estado de ejecución y los enlaces verificados se registran en [PROGRESS.md](PROGRESS.md).
 
-`Validate` ejecuta Maven, JaCoCo, PIT, Helm y Trivy en un runner GitHub-hosted. `Build and scan` empaqueta la aplicación y analiza la imagen resultante. Los PR se validan con permisos de lectura, sin credenciales de SonarQube Cloud ni publicación. Los reportes de calidad y Trivy quedan como artefactos del run.
+`Validate` ejecuta Maven, JaCoCo, PIT, pytest, Helm y Trivy en un runner GitHub-hosted. `Build and scan` empaqueta la aplicación y analiza la imagen resultante. Los PR se validan con permisos de lectura, sin credenciales de SonarQube Cloud ni publicación. Los reportes de calidad y Trivy quedan como artefactos del run.
 
 1. El proyecto público usa análisis por CI de SonarQube Cloud. `pom.xml` fija el scanner Maven y contiene la organización, la clave y la ruta del XML de JaCoCo. La ejecución de `verify` reúne la cobertura de Surefire y Failsafe en ese XML.
-2. GitHub Actions usa el secreto `SONAR_TOKEN` únicamente en el paso de análisis de `main`. `Validate` espera el Quality Gate y expone el resultado a la publicación. `RELEASE_ENABLED=true` habilita la entrega a GHCR cuando el gate y el escaneo de imagen aprueban.
-3. Ejecutar **CI and DevSecOps** en `main`. `Publish to GHCR` recibe la imagen ya analizada, verifica su identidad, publica con tag SHA y registra el digest. Tras la primera publicación, revisar **Packages → Package settings → Change visibility** y hacer público el paquete si todavía es privado. Validar un pull anónimo usando el digest del registro.
+2. GitHub Actions usa el secreto `SONAR_TOKEN` únicamente en los pasos de SonarQube de `main`. `Validate` espera el Quality Gate (*Sonar way*, código nuevo) y luego ejecuta el gate global del [ADR-018](docs/adr/ADR-018.md): análisis del mismo commit, cobertura global ≥80 %, cero vulnerabilidades y seguridad A. Su resultado habilita la publicación. `RELEASE_ENABLED=true` habilita la entrega a GHCR cuando el gate y el escaneo de imagen aprueban.
+3. Ejecutar **CI and DevSecOps** en `main`. `Publish to GHCR` recibe la imagen ya analizada, verifica su identidad, publica con tag SHA y registra el digest. La primera imagen ([run 48167982369](https://github.com/jefer10/sensor-service/actions/runs/48167982369)) es `ghcr.io/jefer10/sensor-service@sha256:3b02a9533f9db5b88e30e2dcf98363f522baf08f824853d65424f7322d491ba2` y el registro la sirve de forma anónima.
 4. Exigir `Validate` y `Build and scan` en las revisiones de `main`. El workflow genera un parche de valores Helm para revisión. La escritura en `gitops` y la sincronización de ArgoCD corresponden a la fase de despliegue.
 5. En la fase del portal, habilitar Pages con fuente GitHub Actions y la variable `PAGES_ENABLED=true`. Verificar la URL y publicar ADR y diagramas interactivos de Archify revisados.
 

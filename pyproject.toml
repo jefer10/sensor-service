@@ -1,0 +1,21 @@
+# Configuration for the Python tests of the CI scripts in .github/scripts.
+# The Java service is built with Maven; this file does not package anything.
+
+[tool.pytest.ini_options]
+testpaths = ["src/test/python"]
+addopts = [
+    "--strict-markers",
+    "--cov",
+    "--cov-branch",
+    "--cov-report=term-missing",
+    "--cov-report=xml:target/coverage-python.xml",
+    "--cov-fail-under=80",
+]
+
+[tool.coverage.run]
+# Measure from the repository root so each file keeps its full path in the XML report.
+source = ["."]
+# Test code is not production code: it must not count towards the coverage metric.
+omit = ["src/test/python/*"]
+# Relative paths let SonarQube Cloud match the report with the analyzed files.
+relative_files = true

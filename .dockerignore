@@ -25,6 +25,8 @@
 **/*.swp
 **/*.bak
 **/__pycache__
+**/.pytest_cache
+**/.coverage
 **/.venv
 docs
 site
