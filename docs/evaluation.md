@@ -5,7 +5,7 @@ La actividad Trabajo K8S de la Universidad de La Sabana pide un microservicio de
 | Criterio | Puntos | Evidencia disponible | Evidencia pendiente |
 | --- | ---: | --- | --- |
 | Construcción, Docker, Helm, Kubernetes y ArgoCD | 5 | API y PostgreSQL probados con Compose. El chart pasa `helm lint` y renderiza overrides para dev y prod | Instalar ArgoCD, aplicar la Application y comprobar el despliegue saludable de la imagen aprobada en Kubernetes |
-| Automatización y entregables | 5 | 25 pruebas, JaCoCo y PIT aprobados localmente. Workflow con escaneo Trivy y preparación del parche Helm para revisión | Verificar el primer run de GitHub Actions, el gate remoto y el digest de GHCR. Demostrar después el despliegue automático y entregar el código y el video |
+| Automatización y entregables | 5 | [Primer run en GitHub Actions](https://github.com/jefer10/sensor-service/actions/runs/48159794668) con 25 pruebas, JaCoCo, PIT, Helm y Trivy aprobados. Código en [GitHub](https://github.com/jefer10/sensor-service) | Verificar el Quality Gate en SonarQube Cloud y el digest de GHCR. Demostrar después el despliegue automático y entregar el video |
 | Documentación, estructura y presentación | 5 | Guías de uso, código organizado por responsabilidad y ADR versionados | Completar guías y evidencias del despliegue. Grabar un video que explique el flujo completo |
 
 ## Evidencia de extremo a extremo

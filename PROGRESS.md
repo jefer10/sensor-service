@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Publicación del repositorio y CI/DevSecOps. Destino y visibilidad autorizados: `jefer10/sensor-service`, público con licencia Apache-2.0.
+- **Fase actual** Repositorio público publicado. Validación de CI/DevSecOps en curso.
 - **Estado general** MVP local funcional. La ejecución de CI, el Quality Gate remoto y GHCR se verifican por separado. GitOps conserva la generación de un parche revisable para una fase posterior.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
 
@@ -11,7 +11,9 @@
 | Componente | Estado | Evidencia o siguiente comprobación |
 | --- | --- | --- |
 | Java y Maven | COMPLETADO Y VALIDADO | JDK 21.0.11 local, Maven 3.9.16 y bytecode del artefacto versión 61 (Java 17). Spring Boot 4.0.10 conforme al POM |
-| Git y licencia | COMPLETADO Y VALIDADO | Historial de desarrollo conservado desde `941ff15`. `LICENSE` contiene el texto oficial de Apache 2.0 y el ADR-017 registra la decisión. `AGENTS.md` se incorpora después de retirar información personal y detalles locales innecesarios |
+| Git y licencia | COMPLETADO Y VALIDADO | [Repositorio público](https://github.com/jefer10/sensor-service) e Issues habilitados. Primer push con 10 commits, desde `941ff15` hasta `3f6758b`. GitHub reconoce Apache 2.0 y `AGENTS.md` se versiona saneado |
+| Protección de `main` | COMPLETADO Y VALIDADO | Pull requests obligatorios, `Validate` y `Build and scan` requeridos, rama actualizada y conversaciones resueltas. Aplica a administradores. Bloquea force push y eliminación, con cero aprobaciones mínimas para el flujo individual |
+| GitHub Projects | PENDIENTE | GitHub CLI está autenticado. El token actual carece del permiso `project` para crear o vincular un proyecto |
 | Pruebas unitarias y REST | COMPLETADO Y VALIDADO | 21 pruebas aprobadas con Surefire, incluidas 14 con MockMvc. Gates de dominio y cobertura global de JaCoCo aprobados, PIT 3/3 en dominio |
 | Integración con PostgreSQL | COMPLETADO Y VALIDADO | 4 pruebas con Failsafe y Testcontainers 2.0.5, PostgreSQL 16.16 por digest. Base efímera en loopback, separada de Compose. Se comprobó su eliminación automática |
 | Docker y Docker Compose | COMPLETADO Y VALIDADO | Motor 29.6.1, Compose 5.3.0 y Temurin 17.0.21.1. Configuración, construcción y actualización local de la API verificadas. Puerto `127.0.0.1:8080`. El SHA de `/api/version` coincide con la etiqueta OCI de la imagen |
@@ -21,8 +23,9 @@
 | Helm | COMPLETADO Y VALIDADO | `helm lint` pasó para valores por defecto, dev y prod. `helm template` renderizó dev con una réplica de API, prod con dos y PostgreSQL con una. Instalación pendiente |
 | Kubernetes local | PENDIENTE | `kubectl config current-context` devuelve que no hay contexto. Falta habilitar y verificar el clúster |
 | ArgoCD | IMPLEMENTADO SIN VALIDAR | Existe `argocd/application-dev.yaml` para la rama `gitops`, con URL provisional. Instalación y sincronización pendientes |
-| GitHub Actions y GHCR | EN PROGRESO | Validación, construcción, escaneo, publicación y artefacto de parche Helm separados. La publicación requiere `RELEASE_ENABLED=true`, gates aprobados y un run autorizado en `main` |
-| Trivy local | COMPLETADO Y VALIDADO | v0.77.0 con SHA-256 verificado. Fuente y Helm renderizado: 81 hallazgos de configuración, cero críticos y cero secretos detectados. Imagen local de referencia: 148 vulnerabilidades de gravedad media o baja, cero críticos y cero secretos detectados. Se conservan todos los hallazgos |
+| GitHub Actions | COMPLETADO Y VALIDADO | [Primer run](https://github.com/jefer10/sensor-service/actions/runs/48159794668) de `main`, SHA `3f6758b`. `Validate` y `Build and scan` aprobados. Artefactos JaCoCo, PIT, Surefire, Failsafe y Trivy descargados y comprobados |
+| GHCR | PENDIENTE | El primer run omitió publicación y generación del parche GitOps. Hacen falta el Quality Gate remoto y la habilitación de `RELEASE_ENABLED` antes de publicar y verificar el pull público por digest |
+| Trivy | COMPLETADO Y VALIDADO | v0.77.0 verificado por SHA-256 y ejecutado localmente y en Actions. Fuente y Helm renderizado: 81 hallazgos de configuración. Imagen: 148 vulnerabilidades de gravedad media o baja. Cero críticos y cero secretos detectados en ambos reportes. Se conservan todos los hallazgos |
 | SonarQube Cloud | IMPLEMENTADO SIN VALIDAR | Paso de análisis y espera del Quality Gate en CI. Importación del proyecto, configuración y resultado remoto pendientes |
 | MkDocs local | COMPLETADO Y VALIDADO | `mkdocs build --strict` con dependencias en un directorio temporal. Comprobados el índice, la evaluación y los enlaces y páginas de los 16 ADR |
 | GitHub Pages | IMPLEMENTADO SIN VALIDAR | Workflow declarado. Publicación y comprobación de la URL pendientes |
@@ -74,12 +77,15 @@ La validación final de Compose reconstruyó la API con `COMMIT_SHA=5a51a9bd0656
 ## Auditoría y CI/DevSecOps
 
 - `mvn --offline -B -ntp clean verify` y `mvn --offline -B -ntp pitest:mutationCoverage` volvieron a confirmar 25 pruebas aprobadas, 196/201 instrucciones globales y 8/8 en dominio, con tres mutantes eliminados. Se conservaron los umbrales del 80 %.
-- La revisión inicial inspeccionó los seis commits y 73 blobs distintos con comprobaciones de rutas, tipos de archivo y Gitleaks 8.30.1 con salida redactada. No encontró secretos ni archivos privados. La revisión previa al push se repite sobre el historial con los nuevos commits.
+- La revisión final previa al push inspeccionó 10 commits y 99 blobs distintos. Gitleaks 8.30.1, con salida redactada, analizó el historial y los 62 archivos publicados sin detectar secretos. Se verificó la exclusión de `.env`, temporales, binarios y configuraciones locales. Helm toma las credenciales de PostgreSQL por `secretKeyRef`.
 - `actionlint` 1.7.12 validó los dos workflows. Helm 4.3.3 validó valores por defecto, dev, prod y el render por digest. Se mantiene la etiqueta para valores de desarrollo. Los hallazgos no bloqueantes de Trivy se conservan en el reporte para su revisión.
+- El Dockerfile con imágenes base fijadas por digest compiló localmente. Se comprobó Temurin 17 y usuario `10001:10001` en la imagen candidata, con cero hallazgos bloqueantes de Trivy. Los volúmenes de Compose se mantuvieron.
+- MkDocs pasó `build --strict` y renderizó el ADR-017 y la página de evaluación. GitHub Pages se conserva como publicación posterior junto con los diagramas revisados de Archify.
+- El [run 48159794668](https://github.com/jefer10/sensor-service/actions/runs/48159794668) confirmó por artefactos 21 pruebas de Surefire y 4 de Failsafe, 196/201 instrucciones cubiertas globalmente y 8/8 en dominio, y 3 mutantes eliminados. Los artefactos de calidad y Trivy conservan 14 días de retención. El repositorio aplica permisos predeterminados de lectura para Actions.
 
 ## Orden restante
 
-1. Publicar y verificar el historial, los primeros runs de GitHub Actions, el Quality Gate en SonarQube Cloud y una imagen pública en GHCR. Configurar protección de `main` y revisar Projects según los permisos disponibles.
+1. Verificar los primeros runs de GitHub Actions, el Quality Gate en SonarQube Cloud y una imagen pública en GHCR. Revisar Projects según los permisos disponibles.
 2. En la fase posterior, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps en Kubernetes.
 3. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
