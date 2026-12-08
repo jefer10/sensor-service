@@ -4,13 +4,17 @@ import json
 import sys
 from pathlib import Path
 
+from ci_paths import ci_roots, confined_path
 
-def main(report_path: Path, scans: list[str]) -> int:
+
+def main(report_arg: str, scan_args: list[str]) -> int:
+    roots = ci_roots()
+    report_path = confined_path(report_arg, roots)
+    scans = [confined_path(scan, roots) for scan in scan_args]
     findings = 0
     blocking = 0
     with report_path.open("w", encoding="utf-8") as report:
-        for scan in scans:
-            path = Path(scan)
+        for path in scans:
             data = json.loads(path.read_text(encoding="utf-8"))
             if data.get("SchemaVersion") != 2:
                 raise ValueError(f"Unexpected Trivy report schema in {path.name}")
@@ -42,4 +46,4 @@ def main(report_path: Path, scans: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1]), sys.argv[2:]))
+    sys.exit(main(sys.argv[1], sys.argv[2:]))
