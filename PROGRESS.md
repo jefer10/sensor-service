@@ -2,8 +2,8 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Calidad y seguridad: corrección de los 7 hallazgos de SonarQube Cloud, pruebas de los scripts Python y gate global. Kubernetes y ArgoCD esperan la revisión de esta fase por el usuario.
-- **Estado general** MVP local funcional. Publicación en GHCR verificada en el run 48167982369. Tras el PR #3, SonarQube cerró 3 de los 7 hallazgos y la cobertura global subió a 99,5 %. Los 4 `S8707` restantes tienen una segunda corrección en `fix/sonar-path-allowlist`. `RELEASE_ENABLED=false` hasta cerrar la fase.
+- **Fase actual** Calidad y seguridad **cerrada y validada** el 2026-12-08. Siguiente fase, pendiente de la revisión del usuario: Kubernetes local, Helm por ambientes y ArgoCD.
+- **Estado general** MVP local funcional. SonarQube Cloud con 0 vulnerabilidades, seguridad A y 99,5 % de cobertura global. Imagen `9bf8082` publicada en GHCR tras pasar todos los gates. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
 
@@ -24,12 +24,12 @@
 | Helm | COMPLETADO Y VALIDADO | `helm lint` pasó para valores por defecto, dev y prod. `helm template` renderizó dev con una réplica de API, prod con dos y PostgreSQL con una. Instalación pendiente |
 | Kubernetes local | PENDIENTE | `kubectl config current-context` devuelve que no hay contexto. Falta habilitar y verificar el clúster |
 | ArgoCD | IMPLEMENTADO SIN VALIDAR | Existe `argocd/application-dev.yaml` para la rama `gitops`, con URL provisional. Instalación y sincronización pendientes |
-| GitHub Actions | COMPLETADO Y VALIDADO | [Run 48167982369](https://github.com/jefer10/sensor-service/actions/runs/48167982369) de `main`, SHA `fcdbbff` (PR #2): `Validate`, `Build and scan`, `Publish to GHCR` y `Prepare Helm patch` en `success`. `RELEASE_ENABLED` vale `false` desde el 2026-12-08, por decisión del usuario, hasta cerrar las vulnerabilidades |
-| GHCR | COMPLETADO Y VALIDADO | `ghcr.io/jefer10/sensor-service:fcdbbfffd2ef22648344869e21eb095e9a96531a`, digest `sha256:3b02a9533f9db5b88e30e2dcf98363f522baf08f824853d65424f7322d491ba2`. El manifiesto responde HTTP 200 con token anónimo, por lo que el paquete es público. El artefacto `gitops-preview` contiene el parche Helm con ese digest. El token de `gh` carece de `read:packages` para listar versiones |
-| Pruebas Python de CI | COMPLETADO Y VALIDADO | En Actions (PR #3 y `main`): 53 pruebas y 100 % de cobertura. Tras la segunda corrección: 51 pruebas locales con 100 % de cobertura (113 sentencias y 54 ramas) |
-| Gate global de SonarQube | COMPLETADO Y VALIDADO | En el run 48174765054 bloqueó la publicación con 4 vulnerabilidades y seguridad C, aunque *Sonar way* aprobó ([ADR-018](docs/adr/ADR-018.md)) |
+| GitHub Actions | COMPLETADO Y VALIDADO | [run 48177693856](https://github.com/jefer10/sensor-service/actions/runs/48177693856) de `main`, SHA `9bf8082` (PR #4): `Validate`, `Build and scan`, `Publish to GHCR` y `Prepare Helm patch` en `success` en el intento 2. El intento 1 falló en `Build and scan` por HTTP 429 de Maven Central. `RELEASE_ENABLED=true` |
+| GHCR | COMPLETADO Y VALIDADO | Última imagen: `ghcr.io/jefer10/sensor-service:9bf8082d269aea5bc66ae1792b8d4b109d2b3658`, digest `sha256:39b47df912b60fde435666fafeca465f780ae5481cf419f117003ac78bdc8278`. El digest del push coincide con el `Docker-Content-Digest` servido de forma anónima (HTTP 200), y el artefacto `gitops-preview` contiene el parche Helm con ese digest. Imagen anterior: `fcdbbff`, `sha256:3b02a953…491ba2` |
+| Pruebas Python de CI | COMPLETADO Y VALIDADO | 51 pruebas en Actions y en local, con 100 % de cobertura de `.github/scripts` (113 sentencias y 54 ramas). XML importado por SonarQube Cloud |
+| Gate global de SonarQube | COMPLETADO Y VALIDADO | Bloqueó la publicación en el run 48174765054 (4 vulnerabilidades, seguridad C) y aprobó en el [run 48177693856](https://github.com/jefer10/sensor-service/actions/runs/48177693856) (análisis `23cfeb19`: 0 vulnerabilidades, seguridad A, cobertura 99,5 %) ([ADR-018](docs/adr/ADR-018.md)) |
 | Trivy | COMPLETADO Y VALIDADO | v0.77.0 verificado por SHA-256 y ejecutado localmente y en Actions. Fuente y Helm renderizado: 81 hallazgos de configuración. Imagen: 148 vulnerabilidades de gravedad media o baja. Cero críticos y cero secretos detectados en ambos reportes. Se conservan todos los hallazgos |
-| SonarQube Cloud | EN PROGRESO | Análisis `1dd7ccb0-8e62-4d53-88fe-902d126afacd` sobre `b6e1823`: Quality Gate OK, cobertura global 99,5 %, 4 vulnerabilidades `S8707` abiertas y seguridad C. Antes (`3d1ffd98`): 7 vulnerabilidades y 32,1 % |
+| SonarQube Cloud | COMPLETADO Y VALIDADO | Análisis `23cfeb19-9028-4eae-a735-7b35f45235ac` sobre `9bf8082`: Quality Gate OK, 0 issues abiertos, los 7 hallazgos cerrados como FIXED, seguridad, fiabilidad y mantenibilidad A, cobertura 99,5 % (137 líneas a cubrir, 1 sin cubrir), duplicación 0 % |
 | MkDocs local | COMPLETADO Y VALIDADO | `mkdocs build --strict` con el lockfile con hashes instalado solo como wheels en un entorno temporal. Incluye los 18 ADR |
 | GitHub Pages | IMPLEMENTADO SIN VALIDAR | Workflow declarado. Publicación y comprobación de la URL pendientes |
 | Archify | PENDIENTE | Se recibieron dos imágenes de referencia, correspondientes al despliegue objetivo y a las capas del microservicio. Falta generar y validar los diagramas interactivos desde el código |
@@ -114,11 +114,15 @@ Ningún hallazgo se marcó como falso positivo ni se desactivaron reglas. La pá
 
 **Validaciones locales:** `mvn -B -ntp clean verify` con 21 Surefire y 4 Failsafe aprobadas, JaCoCo 196/201 instrucciones (97,5 %) y 23/24 líneas; `mvn -B -ntp pitest:mutationCoverage` con 3/3 mutantes eliminados; `python -m pytest` con 52 aprobadas, 1 omitida y 100 % de cobertura (51 aprobadas tras la segunda corrección); `mkdocs build --strict` aprobado; YAML de ambos workflows parseado; búsqueda de patrones de secretos en los cambios sin resultados.
 
+**Resultado final:** el análisis `23cfeb19` cerró los 4 `S8707` restantes el 2026-12-08 a las 22:35 UTC. Los 7 hallazgos figuran como FIXED.
+
+**Deuda nueva:** Maven Central devolvió HTTP 429 en 4 ejecuciones. La caché de `setup-java` solo se guarda cuando el job termina en verde, y `docker build` descarga todas las dependencias en cada imagen. Propuesta pendiente de decisión del usuario: reutilizar en la imagen el JAR verificado en `Validate`, o añadir una caché de BuildKit.
+
 **Bloqueos y deuda:** Gitleaks no está instalado localmente; Trivy cubre los secretos en CI. La ejecución de actionlint mediante Docker fue denegada por la política de permisos de la sesión, así que la sintaxis de los workflows se valida en GitHub. El análisis Sonar solo corre en `main`, por lo que la configuración de `sonar.tests` y del XML Python se comprueba tras integrar el PR. El paquete GHCR no se puede listar con el token actual de `gh` (falta `read:packages`).
 
 ## Orden restante
 
-1. Revisar e integrar el PR de `fix/sonar-path-allowlist`. Comprobar en `main` el cierre de los 4 `S8707`, 0 vulnerabilidades, seguridad A y gate global aprobado. Después, con autorización del usuario, restablecer `RELEASE_ENABLED=true` y verificar la nueva imagen en GHCR.
+1. Revisión del usuario de la fase de calidad y seguridad. Decidir la mitigación del HTTP 429 de Maven Central en `docker build`.
 2. En la fase posterior, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps en Kubernetes.
 3. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
