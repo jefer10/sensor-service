@@ -156,6 +156,12 @@ Rama `feature/build-once-jar`. Implementación del [ADR-019](docs/adr/ADR-019.md
 
 En el [run 48187591090](https://github.com/jefer10/sensor-service/actions/runs/48187591090) (PR #6, commit `baf182a`) todo terminó en verde: `Validate` 66 s, `Build and scan` 53 s y `Dev image build` 51 s en paralelo con `Validate`. El job detectó el cambio de `.dockerignore`, construyó la imagen de desarrollo en 29 s con un contexto de 29,39 kB y la prueba funcional aprobó en 16 s: `/api/version` con el commit del run, 40,0 °C sin alerta, 40,1 °C con alerta y OpenAPI HTTP 200. La duración total del workflow no aumentó, porque el job corre en paralelo.
 
+**Integración del PR #6 y hallazgo de Sonar en `main`:** el usuario aprobó integrar el PR #6 (squash `89289da`). El [run 48188977661](https://github.com/jefer10/sensor-service/actions/runs/48188977661) de `main` falló en el Quality Gate de SonarQube Cloud por `new_security_rating` B: dos `python:S5332` (HTTP en lugar de HTTPS) en `check-running-service.py`. `Build and scan` y `Publish to GHCR` se omitieron, así que no se publicó ninguna imagen. `Dev image build` terminó en verde.
+
+- **Causa.** La URL se armaba como `f"http://{HOST}:..."` y Sonar no puede deducir que `HOST` es loopback, dirección que la regla exime. Los PR no ejecutan Sonar porque no reciben `SONAR_TOKEN`, por diseño, así que el hallazgo solo aparece tras integrar.
+- **Corrección** (rama `fix/sonar-loopback-http`): `loopback_url(port)` construye la URL con `127.0.0.1` literal. No se desactiva la regla ni se marca falso positivo. pytest: 70 pruebas, 100 % de cobertura.
+- **Lección.** Un script nuevo de CI puede pasar los PR y fallar en el análisis de `main`. Antes de integrar, revisar las reglas de seguridad de Sonar aplicables al código Python nuevo.
+
 ## Orden restante
 
 1. Revisión del usuario del PR de *Build Once*. Comprobar en Actions el JAR, la prueba funcional, Trivy y, tras integrar en `main`, la publicación con el checksum en GHCR.
