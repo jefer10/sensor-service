@@ -35,7 +35,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
-      sonar-gate: ${{ steps.sonar.outcome }}
+      # Publication requires the Sonar Quality Gate (new code) and the overall gate.
+      sonar-gate: ${{ steps.sonar-overall.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,6 +100,13 @@ jobs:
           fi
           mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
             -Dsonar.qualitygate.wait=true
+      - name: SonarQube overall gate
+        id: sonar-overall
+        if: steps.sonar.outcome == 'success'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          python .github/scripts/sonar-overall-gate.py jefer10_sensor-service | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload validation reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -125,6 +133,7 @@ jobs:
           HELM_RESULT: ${{ steps.helm.outcome }}
           TRIVY_RESULT: ${{ steps.trivy.outcome }}
           SONAR_RESULT: ${{ steps.sonar.outcome }}
+          SONAR_OVERALL_RESULT: ${{ steps.sonar-overall.outcome }}
         run: |
           {
             printf '## Validaciones\n\n'
@@ -135,8 +144,8 @@ jobs:
             fi
             printf -- '- Maven, pruebas y JaCoCo: %s\n- PIT: %s\n- Pruebas y cobertura Python: %s\n' \
               "$TESTS_RESULT" "$PIT_RESULT" "$PYTHON_RESULT"
-            printf -- '- Helm: %s\n- Trivy de código: %s\n- Sonar Quality Gate: %s\n' \
-              "$HELM_RESULT" "$TRIVY_RESULT" "$SONAR_RESULT"
+            printf -- '- Helm: %s\n- Trivy de código: %s\n- Sonar Quality Gate: %s\n- Sonar gate global: %s\n' \
+              "$HELM_RESULT" "$TRIVY_RESULT" "$SONAR_RESULT" "$SONAR_OVERALL_RESULT"
           } >> "$GITHUB_STEP_SUMMARY"
 
   build:
