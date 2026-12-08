@@ -1,16 +1,29 @@
-"""Publish finding metadata without raw snippets or detected secret values."""
+"""Publish finding metadata without raw snippets or detected secret values.
+
+Run it from the directory that holds the Trivy JSON files (RUNNER_TEMP in CI). The
+arguments are file names checked against fixed allow-lists: the script only ever opens
+the constants below, never a path taken from the command line.
+"""
 
 import json
 import sys
 from pathlib import Path
 
-from ci_paths import ci_roots, confined_path
+REPORTS = ("trivy-source.txt", "trivy-image.txt")
+SCANS = ("source.json", "manifests.json", "image.json")
 
 
-def main(report_arg: str, scan_args: list[str]) -> int:
-    roots = ci_roots()
-    report_path = confined_path(report_arg, roots)
-    scans = [confined_path(scan, roots) for scan in scan_args]
+def allowed(name: str, choices: tuple[str, ...]) -> str:
+    """Return the trusted constant equal to ``name``, or fail for any other value."""
+    for choice in choices:
+        if choice == name:
+            return choice
+    raise ValueError(f"Unexpected file name: {name!r}")
+
+
+def main(report_name: str, scan_names: list[str]) -> int:
+    report_path = Path(allowed(report_name, REPORTS))
+    scans = [Path(allowed(name, SCANS)) for name in scan_names]
     findings = 0
     blocking = 0
     with report_path.open("w", encoding="utf-8") as report:
