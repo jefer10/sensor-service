@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Pruebas automatizadas y cobertura.
+- **Fase actual** Finalizadas las fases locales 1 a 6. La publicación es la siguiente fase y requiere autorización.
 - **Estado general** MVP local funcional. La automatización y el despliegue externo están por validar.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
 
@@ -14,7 +14,7 @@
 | Git | COMPLETADO Y VALIDADO | Git 2.49.0, repositorio inicializado en `main`, sin remotos. Índice de 54 archivos revisado con `git diff --cached --check` y búsqueda de patrones de credenciales. `AGENTS.md` se conserva localmente |
 | Pruebas unitarias y REST | COMPLETADO Y VALIDADO | 21 pruebas aprobadas con Surefire, incluidas 14 con MockMvc. Gates de dominio y cobertura global de JaCoCo aprobados, PIT 3/3 en dominio |
 | Integración con PostgreSQL | COMPLETADO Y VALIDADO | 4 pruebas con Failsafe y Testcontainers 2.0.5, PostgreSQL 16.16 por digest. Base efímera en loopback, separada de Compose. Se comprobó su eliminación automática |
-| Docker y Docker Compose | COMPLETADO Y VALIDADO | Motor 29.6.1, Compose 5.3.0. `docker compose config --quiet` y `docker compose build app` pasaron con las exclusiones actualizadas. El contenedor en ejecución usa Temurin 17.0.21.1 y escucha en `127.0.0.1:8080` |
+| Docker y Docker Compose | COMPLETADO Y VALIDADO | Motor 29.6.1, Compose 5.3.0 y Temurin 17.0.21.1. Configuración, construcción y actualización local de la API verificadas. Puerto `127.0.0.1:8080`. El SHA de `/api/version` coincide con la etiqueta OCI de la imagen |
 | PostgreSQL 16 | COMPLETADO Y VALIDADO | Contenedor `healthy`. Las tres mediciones de `smoke-1716db3709` se recuperaron después de reiniciar la API y la base y se volvieron a consultar durante esta fase. Volumen `sensor-service_sensor_data` |
 | Swagger, REST y Actuator | COMPLETADO Y VALIDADO | Swagger y OpenAPI HTTP 200. En Swagger, POST HTTP 201 y GET de historial y versión HTTP 200. Readiness interna `UP` en 8081 |
 | Herramientas auxiliares | COMPLETADO Y VALIDADO | kubectl cliente 1.36.1, Helm 4.3.3, Python 3.13.3, pip 25.0.1, Node.js 24.14.0 y npm 11.9.0. Helm está instalado por WinGet y esta terminal requirió la ruta completa |
@@ -23,7 +23,8 @@
 | ArgoCD | IMPLEMENTADO SIN VALIDAR | Existe `argocd/application-dev.yaml` para la rama `gitops`, con URL provisional. Instalación y sincronización pendientes |
 | GitHub Actions, Trivy y GHCR | IMPLEMENTADO SIN VALIDAR | Workflow inicial de calidad, imagen y actualización GitOps. Repositorio público, ejecución, escaneo y publicación pendientes |
 | SonarQube Cloud | IMPLEMENTADO SIN VALIDAR | Paso de análisis y espera del Quality Gate en el workflow. Proyecto, configuración y resultado externo pendientes |
-| MkDocs y GitHub Pages | IMPLEMENTADO SIN VALIDAR | Sitio y workflow declarados, 16 ADR navegables en la estructura. MkDocs no está instalado en el Python consultado. Compilación y publicación pendientes |
+| MkDocs local | COMPLETADO Y VALIDADO | `mkdocs build --strict` con dependencias en un directorio temporal. Comprobados el índice, la evaluación y los enlaces y páginas de los 16 ADR |
+| GitHub Pages | IMPLEMENTADO SIN VALIDAR | Workflow declarado. Publicación y comprobación de la URL pendientes |
 | Archify | PENDIENTE | Se recibieron dos imágenes de referencia, correspondientes al despliegue objetivo y a las capas del microservicio. Falta generar y validar los diagramas interactivos desde el código |
 | Observabilidad | EN PROGRESO | Readiness de Actuator validada. Endpoint de métricas configurado, pendiente comprobar su consumo. Prometheus, Grafana, Metrics Server, HPA y k6 pendientes |
 | ngrok y video | PENDIENTE | Se requieren autorización para el túnel, protección de la API, URL verificable y evidencia del despliegue |
@@ -47,7 +48,9 @@ La línea base posterior al ajuste de `recordedAt` cubrió 56/201 instrucciones 
 
 `mvn --offline -B pitest:mutationCoverage` aprobó el umbral de 80 % con 100 % de Mutation Coverage y 100 % de Test Strength en `TemperaturePolicy`. Eliminó los 3 mutantes y no hubo supervivientes. PIT registró cobertura de líneas 1/2 en la clase mutada. Ese indicador es distinto de la cobertura de instrucciones de JaCoCo. Reportes locales en `target/site/jacoco/` y `target/pit-reports/`.
 
-En la prueba local de HTTP, 39,9 y 40 °C devolvieron `alert=false` y 40,1 °C devolvió `alert=true`. Humedad 101 y humedad ausente devolvieron HTTP 400. POST y GET devolvieron la misma marca temporal con precisión de microsegundos tras la corrección. El endpoint de versión responde `0.1.0` y `commit=local` para el build de Compose.
+En la prueba local de HTTP, 39,9 y 40 °C devolvieron `alert=false` y 40,1 °C devolvió `alert=true`. Humedad 101 y humedad ausente devolvieron HTTP 400. POST y GET devolvieron la misma marca temporal con precisión de microsegundos tras la corrección.
+
+La validación final de Compose reconstruyó la API con `COMMIT_SHA=5a51a9bd0656334d961ebe39e47aefa1fa64a9df`. `/api/version` devolvió ese SHA y la versión `0.1.0`. Se comprobó la misma revisión en la etiqueta OCI, Swagger y OpenAPI HTTP 200, readiness `UP` y los casos POST 201, GET 200 y POST 400 con `smoke-sha-29be72a7`. Compose conservó PostgreSQL, el volumen `sensor-service_sensor_data` y los tres registros de la prueba anterior.
 
 ## Problemas, soluciones y controles
 
@@ -60,6 +63,8 @@ En la prueba local de HTTP, 39,9 y 40 °C devolvieron `alert=false` y 40,1 °C d
 - [x] Verificar con MockMvc el JSON, los códigos HTTP y el rechazo de campos, identificadores y JSON inválidos. Spring MVC aplica `HandlerMethodValidationException` al validar la ruta junto con el cuerpo.
 - [x] Incorporar Testcontainers y Failsafe con PostgreSQL propio de las pruebas. `RestTestClient` usa una referencia de tipo parametrizada para deserializar el historial.
 - [x] Activar y verificar el gate del 80 % global. Última medición 97,5 % (196/201 instrucciones).
+- [x] Comprobar la versión desplegada en Compose por SHA y verificar la persistencia durante la actualización de la API.
+- [x] Relacionar los criterios de la Actividad 3 con la [evidencia actual y pendiente](docs/evaluation.md), a partir de la guía académica adjunta. La compilación del portal local pasó.
 - [ ] Preparar licencia con el usuario, configurar CI y dependencias externas después de la autorización de publicación.
 - [ ] Completar despliegue, GitOps, documentación, Archify, Pages, observabilidad, túnel y video según el orden acordado.
 
@@ -67,11 +72,10 @@ En la prueba local de HTTP, 39,9 y 40 °C devolvieron `alert=false` y 40,1 °C d
 
 ## Orden restante
 
-1. Ejecutar la validación final de Compose con el SHA de la imagen.
-2. Con autorización, crear el repositorio público y configurar Actions, SonarQube Cloud, Trivy y GHCR.
-3. Habilitar Kubernetes local, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps.
-4. Generar diagramas Archify, completar ADR y MkDocs y publicar Pages cuando se autorice.
-5. Incorporar observabilidad, HPA y k6 como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
+1. Con autorización, crear el repositorio público y configurar Actions, SonarQube Cloud, Trivy y GHCR.
+2. Habilitar Kubernetes local, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps.
+3. Generar diagramas Archify, completar ADR y MkDocs y publicar Pages cuando se autorice.
+4. Incorporar observabilidad, HPA y k6 como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
 
 ## Comandos para continuar
 

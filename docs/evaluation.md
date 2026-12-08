@@ -1,7 +1,18 @@
 # Evaluación y trazabilidad
 
-Una vez publicado el repositorio, enlazar aquí GitHub Actions, SonarQube Cloud, GHCR, Swagger protegido y video.
+La actividad Trabajo K8S de la Universidad de La Sabana pide un microservicio desplegable de forma individual y dos entregables, el código fuente y un video que presente el resultado. La rúbrica otorga hasta 15 puntos.
 
-Los reportes JaCoCo, PIT y Trivy se generan como artefactos por SHA del commit. No hay resultados aún. El reporte de CI no demuestra que Kubernetes haya sincronizado: verificar ArgoCD y `/api/version` en la aplicación real. Publicar evidencias revisadas sin tokens, datos personales ni información sensible.
+| Criterio | Puntos | Evidencia disponible | Evidencia pendiente |
+| --- | ---: | --- | --- |
+| Construcción, Docker, Helm, Kubernetes y ArgoCD | 5 | API y PostgreSQL probados con Compose. El chart pasa `helm lint` y renderiza overrides para dev y prod | Instalar ArgoCD, aplicar la Application y comprobar el despliegue saludable de la imagen aprobada en Kubernetes |
+| Automatización y entregables | 5 | Workflow versionado y pruebas de dominio, aplicación, API y PostgreSQL ejecutadas localmente | Demostrar que un commit en la rama configurada construye y despliega de forma automática. Entregar el código y el video del resultado |
+| Documentación, estructura y presentación | 5 | Guías de uso, código organizado por responsabilidad y ADR versionados | Completar guías y evidencias del despliegue. Grabar un video que explique el flujo completo |
+
+## Evidencia de extremo a extremo
+
+1. Registrar la rama, el PR y el SHA del commit que inició GitHub Actions. Relacionar el run con los reportes de pruebas, JaCoCo, PIT, SonarQube Cloud y Trivy según la configuración del proyecto.
+2. Registrar la referencia y el digest de la imagen aprobada en GHCR y el commit que actualizó Helm en la rama `gitops`.
+3. Confirmar la revisión sincronizada y el estado en ArgoCD, el rollout en Kubernetes y el SHA reportado por `/api/version`. Usar la evidencia de cada etapa en el video.
+4. Publicar evidencias revisadas sin tokens, credenciales ni datos personales. Añadir los enlaces a Actions, SonarQube Cloud, GHCR, Swagger protegido y video cuando existan.
 
 El clúster, ngrok y la aplicación requieren que el PC permanezca encendido. GitHub Pages y CI no dependen del PC.
