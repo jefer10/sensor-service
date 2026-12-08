@@ -31,11 +31,14 @@ Se espera una alerta para 41 °C y no para 40 °C. Datos de demostración, sin s
 ## Pruebas
 
 ```powershell
+mvn -B test
 mvn -B clean verify
 mvn -B pitest:mutationCoverage
 ```
 
-JaCoCo: `target/site/jacoco/index.html`; PIT: `target/pit-reports/index.html`. Umbral de 80% para el dominio; no se afirma cobertura global del 80%. Mockito verifica persistencia a través del puerto; faltan pruebas de integración con PostgreSQL.
+`test` ejecuta las pruebas de dominio, aplicación y HTTP con Surefire y MockMvc. `verify` también ejecuta las clases `*IT` con Failsafe. Docker debe estar iniciado para `verify`: Testcontainers levanta PostgreSQL 16 en un puerto efímero, usa credenciales propias y elimina el contenedor al finalizar. No requiere ejecutar Compose ni definir `DB_PASSWORD` en la terminal.
+
+Reportes locales: `target/surefire-reports/`, `target/failsafe-reports/`, `target/site/jacoco/index.html` y `target/pit-reports/index.html`. Consultar [PROGRESS.md](PROGRESS.md) para las métricas medidas y el estado de los gates.
 
 ## GitHub público y CI
 
@@ -84,7 +87,7 @@ ADR en `docs/adr/`, renderizados por MkDocs en Pages. Generar los diagramas Arch
 ## Pendientes antes de la entrega
 
 - Completar las pruebas automatizadas y validar Helm, CI y ArgoCD. Consultar las comprobaciones realizadas en [PROGRESS.md](PROGRESS.md).
-- Integración con PostgreSQL y estrategia de migraciones (el SQL del MVP se aplica al inicializar una base nueva).
+- Definir la estrategia de migraciones para PostgreSQL. El SQL del MVP crea la estructura inicial si no existe.
 - Seguridad de API de demostración y ngrok; no abrir consolas de administración ni métricas.
 - Prometheus/Grafana, HPA con Metrics Server y k6 (ampliaciones opcionales).
 - Publicar reportes revisados, portal, diagramas Archify y video. Reemplazar placeholders.
