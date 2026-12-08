@@ -20,6 +20,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 ### Changed
 
 - Las instrucciones para agentes se mantienen en el archivo local `AGENTS.md`. El estado de cada fase se registra en `PROGRESS.md`.
+- Maven verifica un mínimo de 80 % de cobertura global de instrucciones, además del umbral de dominio existente.
 
 ### Deprecated
 

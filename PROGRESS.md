@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Java y Maven | COMPLETADO Y VALIDADO | JDK 21.0.11 local, Maven 3.9.16 y bytecode del artefacto versión 61 (Java 17). Spring Boot 4.0.10 conforme al POM |
 | Git | COMPLETADO Y VALIDADO | Git 2.49.0, repositorio inicializado en `main`, sin remotos. Índice de 54 archivos revisado con `git diff --cached --check` y búsqueda de patrones de credenciales. `AGENTS.md` se conserva localmente |
-| Pruebas unitarias y REST | COMPLETADO Y VALIDADO | 21 pruebas aprobadas con Surefire, incluidas 14 con MockMvc. Gate de dominio de JaCoCo aprobado, PIT 3/3 en dominio |
+| Pruebas unitarias y REST | COMPLETADO Y VALIDADO | 21 pruebas aprobadas con Surefire, incluidas 14 con MockMvc. Gates de dominio y cobertura global de JaCoCo aprobados, PIT 3/3 en dominio |
 | Integración con PostgreSQL | COMPLETADO Y VALIDADO | 4 pruebas con Failsafe y Testcontainers 2.0.5, PostgreSQL 16.16 por digest. Base efímera en loopback, separada de Compose. Se comprobó su eliminación automática |
 | Docker y Docker Compose | COMPLETADO Y VALIDADO | Motor 29.6.1, Compose 5.3.0. `docker compose config --quiet` y `docker compose build app` pasaron con las exclusiones actualizadas. El contenedor en ejecución usa Temurin 17.0.21.1 y escucha en `127.0.0.1:8080` |
 | PostgreSQL 16 | COMPLETADO Y VALIDADO | Contenedor `healthy`. Las tres mediciones de `smoke-1716db3709` se recuperaron después de reiniciar la API y la base y se volvieron a consultar durante esta fase. Volumen `sensor-service_sensor_data` |
@@ -32,7 +32,7 @@ Los estados **COMPLETADO Y VALIDADO**, **IMPLEMENTADO SIN VALIDAR**, **EN PROGRE
 
 ## Resultados de las pruebas
 
-`mvn -B -ntp clean verify` aprobó 21 pruebas de Surefire (5 de la política de temperatura, 2 de aplicación y 14 de la API con MockMvc) y 4 de Failsafe, con 0 fallos, 0 errores y 0 omitidas. El gate de dominio mide 80 % de líneas en `TemperaturePolicy`. La integración verifica POST y GET contra PostgreSQL real, orden e aislamiento por sensor, precisión del timestamp almacenado, rechazo HTTP sin escritura y restricciones de integridad de PostgreSQL.
+`mvn --offline -B -ntp clean verify` aprobó 21 pruebas de Surefire (5 de la política de temperatura, 2 de aplicación y 14 de la API con MockMvc) y 4 de Failsafe, con 0 fallos, 0 errores y 0 omitidas. JaCoCo aprobó los dos gates de Maven: mínimo 80 % de líneas en `TemperaturePolicy` y mínimo 80 % de instrucciones globales. La integración verifica POST y GET contra PostgreSQL real, orden e aislamiento por sensor, precisión del timestamp almacenado, rechazo HTTP sin escritura y restricciones de integridad de PostgreSQL.
 
 | JaCoCo 0.8.14, instrucciones | Línea base antes de ajustar `recordedAt` | Medición vigente |
 | --- | ---: | ---: |
@@ -59,7 +59,7 @@ En la prueba local de HTTP, 39,9 y 40 °C devolvieron `alert=false` y 40,1 °C d
 - [x] Agregar regresiones de aplicación para la precisión de `recordedAt` y la consulta por sensor.
 - [x] Verificar con MockMvc el JSON, los códigos HTTP y el rechazo de campos, identificadores y JSON inválidos. Spring MVC aplica `HandlerMethodValidationException` al validar la ruta junto con el cuerpo.
 - [x] Incorporar Testcontainers y Failsafe con PostgreSQL propio de las pruebas. `RestTestClient` usa una referencia de tipo parametrizada para deserializar el historial.
-- [ ] Activar y verificar el gate del 80 % global. Última medición 97,5 %.
+- [x] Activar y verificar el gate del 80 % global. Última medición 97,5 % (196/201 instrucciones).
 - [ ] Preparar licencia con el usuario, configurar CI y dependencias externas después de la autorización de publicación.
 - [ ] Completar despliegue, GitOps, documentación, Archify, Pages, observabilidad, túnel y video según el orden acordado.
 
@@ -67,7 +67,7 @@ En la prueba local de HTTP, 39,9 y 40 °C devolvieron `alert=false` y 40,1 °C d
 
 ## Orden restante
 
-1. Exigir el gate de cobertura global y ejecutar la validación final de Compose.
+1. Ejecutar la validación final de Compose con el SHA de la imagen.
 2. Con autorización, crear el repositorio público y configurar Actions, SonarQube Cloud, Trivy y GHCR.
 3. Habilitar Kubernetes local, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps.
 4. Generar diagramas Archify, completar ADR y MkDocs y publicar Pages cuando se autorice.

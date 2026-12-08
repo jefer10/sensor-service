@@ -38,6 +38,8 @@ mvn -B pitest:mutationCoverage
 
 `test` ejecuta las pruebas de dominio, aplicación y HTTP con Surefire y MockMvc. `verify` también ejecuta las clases `*IT` con Failsafe. Docker debe estar iniciado para `verify`: Testcontainers levanta PostgreSQL 16 en un puerto efímero, usa credenciales propias y elimina el contenedor al finalizar. No requiere ejecutar Compose ni definir `DB_PASSWORD` en la terminal.
 
+`verify` exige al menos 80 % de cobertura global de instrucciones y 80 % de cobertura de líneas en `TemperaturePolicy`. PIT exige al menos 80 % de mutación en el dominio.
+
 Reportes locales: `target/surefire-reports/`, `target/failsafe-reports/`, `target/site/jacoco/index.html` y `target/pit-reports/index.html`. Consultar [PROGRESS.md](PROGRESS.md) para las métricas medidas y el estado de los gates.
 
 ## GitHub público y CI
