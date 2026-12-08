@@ -154,6 +154,8 @@ Rama `feature/build-once-jar`. Implementación del [ADR-019](docs/adr/ADR-019.md
 
 **Job condicional `Dev image build` (opción 2 elegida por el usuario):** construye el `Dockerfile` de desarrollo y le aplica `smoke-test-image.sh` solo si cambian `Dockerfile`, `.dockerignore` o `pom.xml` respecto de la base del PR o del push anterior; en `workflow_dispatch`, ramas nuevas o base desconocida siempre construye. Es independiente y no condiciona `Publish to GHCR`. La lógica de detección se probó localmente: PR contra `main` con cambio de `.dockerignore` → `true`; push solo de documentación → `false`; `before` con ceros, ejecución manual y base inexistente → `true`.
 
+En el [run 48187591090](https://github.com/jefer10/sensor-service/actions/runs/48187591090) (PR #6, commit `baf182a`) todo terminó en verde: `Validate` 66 s, `Build and scan` 53 s y `Dev image build` 51 s en paralelo con `Validate`. El job detectó el cambio de `.dockerignore`, construyó la imagen de desarrollo en 29 s con un contexto de 29,39 kB y la prueba funcional aprobó en 16 s: `/api/version` con el commit del run, 40,0 °C sin alerta, 40,1 °C con alerta y OpenAPI HTTP 200. La duración total del workflow no aumentó, porque el job corre en paralelo.
+
 ## Orden restante
 
 1. Revisión del usuario del PR de *Build Once*. Comprobar en Actions el JAR, la prueba funcional, Trivy y, tras integrar en `main`, la publicación con el checksum en GHCR.
