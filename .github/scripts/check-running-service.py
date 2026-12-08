@@ -2,8 +2,9 @@
 
 smoke-test-image.sh starts the image against an ephemeral PostgreSQL and calls this
 script, which waits for readiness on the management port and then verifies the
-version endpoint, the temperature alert boundary and the OpenAPI document. The host
-is fixed to loopback; only the published ports are configurable.
+version endpoint, the temperature alert boundary and the OpenAPI document. The
+addresses are constants: smoke-test-image.sh publishes the container ports on
+loopback 18080 and 18081, and no command-line value ever reaches a URL.
 """
 
 import argparse
@@ -15,13 +16,11 @@ import urllib.error
 import urllib.request
 import uuid
 
-def loopback_url(port: int) -> str:
-    """Build a URL on the loopback interface, where the smoke test publishes the container ports.
-
-    Plain HTTP is intended: the traffic never leaves the runner. The address stays literal
-    so static analysis can see the loopback exemption of python:S5332.
-    """
-    return f"http://127.0.0.1:{port}"
+# Plain HTTP on loopback is intended: the traffic never leaves the runner. The literal
+# addresses keep the loopback exemption of python:S5332 visible, and fixed constants keep
+# command-line input away from the requests (pythonsecurity:S8703).
+HTTP_URL = "http://127.0.0.1:18080"
+MANAGEMENT_URL = "http://127.0.0.1:18081"
 
 
 class CheckFailed(Exception):
@@ -89,13 +88,6 @@ def check_service(http_url: str, expected_commit: str, expected_version: str) ->
     ]
 
 
-def port(value: str) -> int:
-    number = int(value)
-    if not 1024 <= number <= 65535:
-        raise argparse.ArgumentTypeError("port must be between 1024 and 65535")
-    return number
-
-
 def commit_sha(value: str) -> str:
     if not re.fullmatch(r"[0-9a-f]{40}", value):
         raise argparse.ArgumentTypeError("expected a full lowercase commit SHA")
@@ -104,16 +96,14 @@ def commit_sha(value: str) -> str:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--http-port", type=port, required=True)
-    parser.add_argument("--management-port", type=port, required=True)
     parser.add_argument("--expected-commit", type=commit_sha, required=True)
     parser.add_argument("--expected-version", default="0.1.0")
     parser.add_argument("--timeout", type=float, default=120)
     args = parser.parse_args(argv)
 
     try:
-        wait_until_ready(loopback_url(args.management_port), args.timeout)
-        lines = check_service(loopback_url(args.http_port), args.expected_commit, args.expected_version)
+        wait_until_ready(MANAGEMENT_URL, args.timeout)
+        lines = check_service(HTTP_URL, args.expected_commit, args.expected_version)
     except CheckFailed as failure:
         print(f"Smoke test FAILED: {failure}")
         return 1

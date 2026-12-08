@@ -51,7 +51,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Los scripts de CI ya no abren rutas recibidas por argumento: el parche Helm usa la ruta constante del chart y el resumen de Trivy solo acepta nombres de una lista cerrada (SonarQube `pythonsecurity:S8707`).
 - La descarga de Trivy solo acepta HTTPS, también en las redirecciones (`shell:S6506`).
 - Las dependencias Python de CI y del portal se instalan solo como wheels desde lockfiles con hashes (`githubactions:S8541` y `S8544`).
-- La prueba funcional de la imagen construye sus URL HTTP con la dirección loopback literal `127.0.0.1`, que la regla `python:S5332` exime. El tráfico no sale del runner.
+- La prueba funcional de la imagen usa URL constantes en la dirección loopback `127.0.0.1` (puertos 18080 y 18081), que la regla `python:S5332` exime. Ningún argumento de línea de comandos llega a las peticiones (`pythonsecurity:S8703`). El tráfico no sale del runner.
 
 [keep-a-changelog]: https://keepachangelog.com/es-ES/1.1.0/
 [semver]: https://semver.org/lang/es/

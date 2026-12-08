@@ -7,8 +7,9 @@ set -euo pipefail
 : "${IMAGE:?Set IMAGE to the image reference to test}"
 : "${EXPECTED_COMMIT:?Set EXPECTED_COMMIT to the commit the image must report}"
 python_bin="${PYTHON:-python3}"
-http_port="${SMOKE_HTTP_PORT:-18080}"
-management_port="${SMOKE_MANAGEMENT_PORT:-18081}"
+# Fixed loopback ports; check-running-service.py uses the same constants.
+http_port=18080
+management_port=18081
 # Same PostgreSQL 16 digest as the Testcontainers integration tests.
 postgres_image="postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -54,6 +55,4 @@ docker run --detach --name "$app" --network "$network" \
   -e "DB_URL=jdbc:postgresql://$db:5432/sensors" -e DB_USER=sensors -e DB_PASSWORD \
   "$IMAGE" >/dev/null
 
-"$python_bin" "$script_dir/check-running-service.py" \
-  --http-port "$http_port" --management-port "$management_port" \
-  --expected-commit "$EXPECTED_COMMIT"
+"$python_bin" "$script_dir/check-running-service.py" --expected-commit "$EXPECTED_COMMIT"
