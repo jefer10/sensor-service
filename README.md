@@ -2,6 +2,8 @@
 
 Proyecto académico de arquitectura de software: API de mediciones IoT simuladas.
 
+El código original del proyecto se distribuye bajo [Apache License 2.0](LICENSE). La decisión está documentada en el [ADR-017](docs/adr/ADR-017.md).
+
 **Portal de documentación:** [GitHub Pages](https://REPLACE_OWNER.github.io/sensor-service/) (URL prevista; reemplazar el usuario y publicar Pages).
 
 [Estado del proyecto](PROGRESS.md) · [Historial de cambios](CHANGELOG.md) · [Decisiones de arquitectura](docs/adr/index.md)
