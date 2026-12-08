@@ -2,9 +2,9 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Git local y archivos de seguimiento.
+- **Fase actual** Pruebas automatizadas y cobertura.
 - **Estado general** MVP local funcional. La automatización y el despliegue externo están por validar.
-- **Último commit relevante** `chore: registra la línea base funcional`. Consultar el SHA con `git log -1 --oneline`.
+- **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
 
 ## Estado por componente
 
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Java y Maven | COMPLETADO Y VALIDADO | JDK 21.0.11 local, Maven 3.9.16 y bytecode del artefacto versión 61 (Java 17). Spring Boot 4.0.10 conforme al POM |
 | Git | COMPLETADO Y VALIDADO | Git 2.49.0, repositorio inicializado en `main`, sin remotos. Índice de 54 archivos revisado con `git diff --cached --check` y búsqueda de patrones de credenciales. `AGENTS.md` se conserva localmente |
-| Pruebas iniciales y calidad local | COMPLETADO Y VALIDADO | 6 pruebas aprobadas con Surefire, gate de dominio de JaCoCo aprobado, PIT 3/3 |
+| Pruebas unitarias y calidad local | COMPLETADO Y VALIDADO | 7 pruebas aprobadas con Surefire, gate de dominio de JaCoCo aprobado, PIT 3/3 |
 | Docker y Docker Compose | COMPLETADO Y VALIDADO | Motor 29.6.1, Compose 5.3.0. `docker compose config --quiet` y `docker compose build app` pasaron con las exclusiones actualizadas. El contenedor en ejecución usa Temurin 17.0.21.1 y escucha en `127.0.0.1:8080` |
 | PostgreSQL 16 | COMPLETADO Y VALIDADO | Contenedor `healthy`. Las tres mediciones de `smoke-1716db3709` se recuperaron después de reiniciar la API y la base y se volvieron a consultar durante esta fase. Volumen `sensor-service_sensor_data` |
 | Swagger, REST y Actuator | COMPLETADO Y VALIDADO | Swagger y OpenAPI HTTP 200. En Swagger, POST HTTP 201 y GET de historial y versión HTTP 200. Readiness interna `UP` en 8081 |
@@ -31,14 +31,16 @@ Los estados **COMPLETADO Y VALIDADO**, **IMPLEMENTADO SIN VALIDAR**, **EN PROGRE
 
 ## Resultados de las pruebas
 
-`mvn --offline -B verify` aprobó 6 pruebas (5 de la política de temperatura y 1 del servicio de aplicación), con 0 fallos, 0 errores y 0 omitidas. Gate vigente de JaCoCo: 80 % de líneas en la clase de dominio. El gate global de instrucciones de 80 % se habilitará al alcanzarlo.
+`mvn --offline -B verify` aprobó 7 pruebas (5 de la política de temperatura y 2 del servicio de aplicación), con 0 fallos, 0 errores y 0 omitidas. La línea base aprobó 6. Gate vigente de JaCoCo: 80 % de líneas en la clase de dominio. El gate global de instrucciones de 80 % se habilitará al alcanzarlo.
 
 | JaCoCo 0.8.14, instrucciones | Línea base antes de ajustar `recordedAt` | Medición vigente |
 | --- | ---: | ---: |
-| Global | 52/197 (26 % en el HTML) | 56/201 (27,9 %) |
+| Global | 52/197 (26 % en el HTML) | 61/201 (30,3 %) |
 | Dominio | 8/8 (100 %) | 8/8 (100 %) |
-| Aplicación | 89 % en el HTML | 48/53 (90,6 %) |
+| Aplicación | 89 % en el HTML | 53/53 (100 %) |
 | API, infraestructura y paquete raíz | 0 % | 0 % |
+
+La línea base posterior al ajuste de `recordedAt` cubrió 56/201 instrucciones globales (27,9 %) y 48/53 en aplicación (90,6 %).
 
 `mvn --offline -B pitest:mutationCoverage` aprobó el umbral de 80 % con 100 % de Mutation Coverage y 100 % de Test Strength en `TemperaturePolicy`. Eliminó los 3 mutantes y no hubo supervivientes. PIT registró cobertura de líneas 1/2 en la clase mutada. Ese indicador es distinto de la cobertura de instrucciones de JaCoCo. Reportes locales en `target/site/jacoco/` y `target/pit-reports/`.
 
@@ -51,7 +53,8 @@ En la prueba local de HTTP, 39,9 y 40 °C devolvieron `alert=false` y 40,1 °C d
 - [x] Proteger la configuración local. `.env` existe y `git check-ignore` confirma su exclusión junto con `target`, credenciales de ejemplo, claves y temporales. `.env.example` mantiene el valor vacío. Se excluyeron los archivos auxiliares de la herramienta local `.github/modernize/`.
 - [x] Validar el chart con Helm sin aplicar recursos. El ejecutable existe aunque no figure en el PATH de esta terminal.
 - [x] Registrar la línea base en Git con la identidad del perfil de GitHub configurada solo en este repositorio y su dirección `noreply`.
-- [ ] Agregar regresiones de aplicación y MockMvc. Incorporar Testcontainers y Failsafe con PostgreSQL propio de las pruebas.
+- [x] Agregar regresiones de aplicación para la precisión de `recordedAt` y la consulta por sensor.
+- [ ] Agregar MockMvc e incorporar Testcontainers y Failsafe con PostgreSQL propio de las pruebas.
 - [ ] Elevar la cobertura a 80 % global y activar el gate tras comprobarlo.
 - [ ] Preparar licencia con el usuario, configurar CI y dependencias externas después de la autorización de publicación.
 - [ ] Completar despliegue, GitOps, documentación, Archify, Pages, observabilidad, túnel y video según el orden acordado.

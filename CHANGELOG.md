@@ -13,6 +13,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Chart Helm inicial con valores por defecto y overrides dev y prod. Manifiesto inicial de ArgoCD y workflows de GitHub Actions para CI/GitOps y Pages. El despliegue y los workflows externos están pendientes de validación.
 - ADR y estructura inicial de MkDocs. Archivos de seguimiento de implementación e historial de cambios.
 - Comprobación local de Swagger, respuestas REST, regla de alerta y persistencia después de reiniciar PostgreSQL y la aplicación.
+- Regresiones del servicio de aplicación para la precisión de `recordedAt` y la consulta del historial por sensor.
 
 ### Changed
 
