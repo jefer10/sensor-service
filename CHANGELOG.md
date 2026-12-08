@@ -21,9 +21,13 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Pruebas pytest de los scripts de CI en `src/test/python`, con cobertura mínima de 80 % y reporte XML importado por SonarQube Cloud junto al de JaCoCo.
 - Gate global de SonarQube en CI ([ADR-018](docs/adr/ADR-018.md)): la publicación exige análisis del mismo commit, cobertura global de al menos 80 %, cero vulnerabilidades y seguridad A.
 - `CLAUDE.md` importa `AGENTS.md` como fuente única de instrucciones para Claude Code.
+- *Build Once* ([ADR-019](docs/adr/ADR-019.md)): `Dockerfile.ci` empaqueta el JAR que `mvn verify` probó, transferido como artefacto y verificado por SHA-256 en `Validate`, en el build y en la publicación.
+- Prueba funcional de la imagen en CI contra un PostgreSQL efímero: usuario no root, readiness, `/api/version` con el SHA del commit, regla de alerta de 40 y 40,1 °C, historial y OpenAPI.
 
 ### Changed
 
+- `Build and scan` ya no compila con Maven dentro de Docker. Evita la segunda compilación y la dependencia de Maven Central, que había devuelto HTTP 429.
+- El contexto de construcción de ambos Dockerfiles es ahora una lista de permitidos.
 - Las instrucciones de trabajo de `AGENTS.md` se versionan después de retirar datos personales y detalles locales innecesarios. El estado de cada fase se registra en `PROGRESS.md`.
 - Maven verifica un mínimo de 80 % de cobertura global de instrucciones, además del umbral de dominio existente.
 - GitHub Actions prepara para revisión un parche de valores Helm con el digest verificado de GHCR. Se difiere la actualización automática de la rama GitOps a la fase de despliegue.
