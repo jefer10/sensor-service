@@ -43,7 +43,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Exclusión de archivos de entorno, claves, credenciales y artefactos locales en Git y en el contexto de Docker. El ejemplo de entorno queda disponible con la contraseña vacía.
 - Acciones fijadas por SHA, binario Trivy verificado mediante SHA-256, imágenes base fijadas por digest y permiso de escritura a GHCR limitado al trabajo de publicación.
 - SonarScanner for Maven fijado a 5.8.0.7211, compatible con Maven 3.9. El análisis de `main` importa el XML combinado de JaCoCo y `Publish to GHCR` exige un Quality Gate exitoso.
-- Los scripts de CI limitan las rutas recibidas por argumento al checkout y a `RUNNER_TEMP` (SonarQube `pythonsecurity:S8707`).
+- Los scripts de CI ya no abren rutas recibidas por argumento: el parche Helm usa la ruta constante del chart y el resumen de Trivy solo acepta nombres de una lista cerrada (SonarQube `pythonsecurity:S8707`).
 - La descarga de Trivy solo acepta HTTPS, también en las redirecciones (`shell:S6506`).
 - Las dependencias Python de CI y del portal se instalan solo como wheels desde lockfiles con hashes (`githubactions:S8541` y `S8544`).
 
