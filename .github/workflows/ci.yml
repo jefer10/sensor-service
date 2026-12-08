@@ -272,6 +272,47 @@ jobs:
           printf '## Imagen\n\n- Imagen construida: `%s`\n- JAR empaquetado: SHA-256 `%s`\n- Prueba funcional: %s\n- Trivy: %s\n' \
             "${IMAGE:-pendiente}" "${JAR_SHA256:-pendiente}" "$SMOKE_RESULT" "$TRIVY_RESULT" >> "$GITHUB_STEP_SUMMARY"
 
+  # The published image comes from Dockerfile.ci (ADR-019). This job guards the Docker
+  # Compose development image: it builds and smoke-tests Dockerfile only when its inputs
+  # change. It does not gate publication.
+  dev-image:
+    name: Dev image build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect changes to the development image inputs
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          inputs=(Dockerfile .dockerignore pom.xml)
+          # Build when the base cannot be compared (manual run, new branch, rewritten history).
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]] \
+            || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            changed=true
+          elif git diff --quiet "$BASE_SHA" "$GITHUB_SHA" -- "${inputs[@]}"; then
+            changed=false
+          else
+            changed=true
+          fi
+          printf 'changed=%s\n' "$changed" >> "$GITHUB_OUTPUT"
+          printf '## Imagen de desarrollo\n\n- Cambios en Dockerfile, .dockerignore o pom.xml: %s\n' "$changed" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build the development image
+        id: build
+        if: steps.changes.outputs.changed == 'true'
+        run: docker build --build-arg "COMMIT_SHA=$GITHUB_SHA" --tag "sensor-service-dev:$GITHUB_SHA" .
+      - name: Smoke test the development image
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          IMAGE: sensor-service-dev:${{ github.sha }}
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: bash .github/scripts/smoke-test-image.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
   publish:
     name: Publish to GHCR
     needs: [validate, build]

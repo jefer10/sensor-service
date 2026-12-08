@@ -152,6 +152,8 @@ Rama `feature/build-once-jar`. Implementación del [ADR-019](docs/adr/ADR-019.md
 - El SHA-256 del JAR difiere del local (`59678bcb…`) porque el JAR de Maven no es reproducible byte a byte: incluye marcas de tiempo. Dentro del run, el checksum coincidió en Validate, en la descarga, en el build y en la etiqueta de la imagen. Mejora opcional: fijar `project.build.outputTimestamp`.
 - `Publish to GHCR` se omite en los PR por diseño. La comprobación de la etiqueta de checksum y el digest se hará en el run de `main`.
 
+**Job condicional `Dev image build` (opción 2 elegida por el usuario):** construye el `Dockerfile` de desarrollo y le aplica `smoke-test-image.sh` solo si cambian `Dockerfile`, `.dockerignore` o `pom.xml` respecto de la base del PR o del push anterior; en `workflow_dispatch`, ramas nuevas o base desconocida siempre construye. Es independiente y no condiciona `Publish to GHCR`. La lógica de detección se probó localmente: PR contra `main` con cambio de `.dockerignore` → `true`; push solo de documentación → `false`; `before` con ceros, ejecución manual y base inexistente → `true`.
+
 ## Orden restante
 
 1. Revisión del usuario del PR de *Build Once*. Comprobar en Actions el JAR, la prueba funcional, Trivy y, tras integrar en `main`, la publicación con el checksum en GHCR.

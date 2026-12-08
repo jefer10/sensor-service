@@ -23,6 +23,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - `CLAUDE.md` importa `AGENTS.md` como fuente única de instrucciones para Claude Code.
 - *Build Once* ([ADR-019](docs/adr/ADR-019.md)): `Dockerfile.ci` empaqueta el JAR que `mvn verify` probó, transferido como artefacto y verificado por SHA-256 en `Validate`, en el build y en la publicación.
 - Prueba funcional de la imagen en CI contra un PostgreSQL efímero: usuario no root, readiness, `/api/version` con el SHA del commit, regla de alerta de 40 y 40,1 °C, historial y OpenAPI.
+- Job `Dev image build`: construye y prueba el `Dockerfile` de desarrollo solo cuando cambian `Dockerfile`, `.dockerignore` o `pom.xml`, sin condicionar la publicación.
 
 ### Changed
 
