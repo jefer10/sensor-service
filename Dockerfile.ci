@@ -1,0 +1,19 @@
+# CI runtime image (ADR-019, Build Once): packages the JAR that `mvn verify` already
+# compiled and tested in the Validate job. No Maven and no second compilation here.
+# The Dockerfile next to this one stays for local development with Docker Compose.
+# Keep the runtime base image digest in sync with the Dockerfile.
+FROM eclipse-temurin:17-jre@sha256:d5ba8a33c5ed157816c148ec3010926438430d197cd435324c9ef17fd86df75f
+WORKDIR /app
+ARG COMMIT_SHA=local
+ARG JAR_FILE=target/sensor-service-0.1.0.jar
+ARG JAR_SHA256
+ENV APP_COMMIT=${COMMIT_SHA}
+LABEL org.opencontainers.image.revision=${COMMIT_SHA} \
+      co.edu.demo.sensor.jar.sha256=${JAR_SHA256}
+# Owned by root and only readable by the runtime user, as in the development image.
+COPY ${JAR_FILE} app.jar
+# Fail the build unless the copied JAR is byte-for-byte the verified artifact.
+RUN test -n "${JAR_SHA256}" && printf '%s  app.jar\n' "${JAR_SHA256}" | sha256sum --check --strict
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["java","-jar","app.jar"]
