@@ -2,6 +2,7 @@ replicaCount: 1
 image:
   repository: ghcr.io/replace-owner/sensor-service
   tag: bootstrap
+  digest: ""
 service:
   type: ClusterIP
   port: 8080

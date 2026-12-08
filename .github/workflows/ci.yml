@@ -1,45 +1,97 @@
-name: CI and GitOps release
+name: CI and DevSecOps
+
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
-    paths-ignore: ['docs/**', 'README.md', 'PROGRESS.md', 'CHANGELOG.md', 'mkdocs.yml', 'requirements-docs.txt', '.github/workflows/pages.yml']
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'AGENTS.md'
+      - 'PROGRESS.md'
+      - 'CHANGELOG.md'
+      - 'mkdocs.yml'
+      - 'requirements-docs.txt'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  quality:
-    runs-on: ubuntu-latest
+  validate:
+    name: Validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
-      - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '17', cache: maven}
-      - name: Unit and integration tests, package and coverage
-        run: mvn -B clean verify
-      - name: Mutation testing
-        run: mvn -B pitest:mutationCoverage
-      - name: SonarQube Cloud (trusted main only)
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Compile, test and verify JaCoCo gates
+        id: tests
+        run: mvn -B -ntp clean verify
+      - name: Verify PIT gate
+        id: pit
+        run: mvn -B -ntp pitest:mutationCoverage
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Lint and render Helm
+        id: helm
+        run: |
+          mkdir -p "$RUNNER_TEMP/sensor-manifests"
+          chart=helm/sensor-service
+          helm lint "$chart"
+          helm template sensor-service "$chart" > "$RUNNER_TEMP/sensor-manifests/default.yaml"
+          for environment in dev prod; do
+            helm lint "$chart" -f "$chart/values-$environment.yaml"
+            helm template sensor-service "$chart" -f "$chart/values-$environment.yaml" \
+              > "$RUNNER_TEMP/sensor-manifests/$environment.yaml"
+          done
+      - name: Install verified Trivy binary
+        run: bash .github/scripts/install-trivy.sh
+      - name: Scan dependencies, configuration and secrets
+        id: trivy
+        run: |
+          trivy fs --quiet --scanners vuln,misconfig,secret --skip-dirs .git --skip-dirs target \
+            --format json --output "$RUNNER_TEMP/source.json" .
+          trivy config --quiet --format json --output "$RUNNER_TEMP/manifests.json" "$RUNNER_TEMP/sensor-manifests"
+          python3 .github/scripts/trivy-report.py "$RUNNER_TEMP/trivy-source.txt" \
+            "$RUNNER_TEMP/source.json" "$RUNNER_TEMP/manifests.json"
+      - name: SonarQube Cloud and Quality Gate
+        id: sonar
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.RELEASE_ENABLED == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_ORG: ${{ vars.SONAR_ORGANIZATION }}
           SONAR_KEY: ${{ vars.SONAR_PROJECT_KEY }}
         run: |
-          test -n "$SONAR_TOKEN" && test -n "$SONAR_ORG" && test -n "$SONAR_KEY" || { echo 'Configure SonarQube Cloud first'; exit 1; }
-          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.organization="$SONAR_ORG" -Dsonar.projectKey="$SONAR_KEY" -Dsonar.qualitygate.wait=true
-      - uses: azure/setup-helm@v4
-        with: {version: 'v3.19.0'}
-      - name: Helm validation
-        run: |
-          helm lint helm/sensor-service -f helm/sensor-service/values-dev.yaml
-          helm lint helm/sensor-service -f helm/sensor-service/values-prod.yaml
-      - uses: actions/upload-artifact@v4
+          if [[ -z "$SONAR_TOKEN" || -z "$SONAR_ORG" || -z "$SONAR_KEY" ]]; then
+            echo "::error::Configure SONAR_TOKEN, SONAR_ORGANIZATION and SONAR_PROJECT_KEY before enabling release."
+            exit 1
+          fi
+          mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar \
+            -Dsonar.host.url=https://sonarcloud.io -Dsonar.organization="$SONAR_ORG" \
+            -Dsonar.projectKey="$SONAR_KEY" -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+            -Dsonar.qualitygate.wait=true
+      - name: Upload validation reports
         if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: quality-${{ github.sha }}
           path: |
@@ -47,70 +99,175 @@ jobs:
             target/failsafe-reports/
             target/site/jacoco/
             target/pit-reports/
+            ${{ runner.temp }}/trivy-source.txt
           if-no-files-found: warn
-          retention-days: 30
-  image:
-    needs: quality
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
-      - name: Image reference
-        id: image
-        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-      - name: Build
-        env:
-          IMAGE: ${{ steps.image.outputs.ref }}
-        run: docker build --build-arg COMMIT_SHA="$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" .
-      - name: Scan image
-        uses: aquasecurity/trivy-action@0.33.1
-        with:
-          image-ref: '${{ steps.image.outputs.ref }}:${{ github.sha }}'
-          format: table
-          output: trivy.txt
-          severity: CRITICAL
-          exit-code: '1'
-      - uses: actions/upload-artifact@v4
+          overwrite: true
+          retention-days: 14
+      - name: Summarize validations
         if: always()
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+          TESTS_RESULT: ${{ steps.tests.outcome }}
+          PIT_RESULT: ${{ steps.pit.outcome }}
+          HELM_RESULT: ${{ steps.helm.outcome }}
+          TRIVY_RESULT: ${{ steps.trivy.outcome }}
+          SONAR_RESULT: ${{ steps.sonar.outcome }}
+        run: |
+          {
+            printf '## Validaciones\n\n'
+            printf -- '- Commit validado: `%s`\n- Ejecución: `%s`, intento `%s`\n' \
+              "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            if [[ -n "$PR_NUMBER" ]]; then
+              printf -- '- Pull request: #%s (origen `%s`)\n' "$PR_NUMBER" "$PR_SHA"
+            fi
+            printf -- '- Maven, pruebas y JaCoCo: %s\n- PIT: %s\n- Helm: %s\n- Trivy de código: %s\n- Sonar Quality Gate: %s\n' \
+              "$TESTS_RESULT" "$PIT_RESULT" "$HELM_RESULT" "$TRIVY_RESULT" "$SONAR_RESULT"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build and scan
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      bundle-id: ${{ steps.bundle.outputs.artifact-id }}
+      local-image-id: ${{ steps.image.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: trivy-${{ github.sha }}
-          path: trivy.txt
+          persist-credentials: false
+      - name: Build the image
+        id: image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          docker build --build-arg "COMMIT_SHA=$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.licenses=Apache-2.0 \
+            --tag "$image" .
+          printf 'ref=%s\nid=%s\n' "$image" "$(docker image inspect --format '{{.Id}}' "$image")" >> "$GITHUB_OUTPUT"
+      - name: Install verified Trivy binary
+        run: bash .github/scripts/install-trivy.sh
+      - name: Scan the built image
+        id: trivy
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          trivy image --quiet --scanners vuln,secret --format json --output "$RUNNER_TEMP/image.json" "$IMAGE"
+          python3 .github/scripts/trivy-report.py "$RUNNER_TEMP/trivy-image.txt" "$RUNNER_TEMP/image.json"
+      - name: Upload image scan report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-image-${{ github.sha }}
+          path: ${{ runner.temp }}/trivy-image.txt
           if-no-files-found: warn
-      - name: Publish
+          overwrite: true
+          retention-days: 14
+      - name: Export the approved image
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.RELEASE_ENABLED == 'true'
         env:
           IMAGE: ${{ steps.image.outputs.ref }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:$GITHUB_SHA"
-      - name: Update GitOps branch (no direct access to cluster)
+        run: docker save "$IMAGE" | gzip > "$RUNNER_TEMP/approved-image.tar.gz"
+      - name: Upload the approved image for publication
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.RELEASE_ENABLED == 'true'
+        id: bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: approved-image-${{ github.sha }}
+          path: ${{ runner.temp }}/approved-image.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
+      - name: Summarize the image scan
+        if: always()
         env:
           IMAGE: ${{ steps.image.outputs.ref }}
+          TRIVY_RESULT: ${{ steps.trivy.outcome }}
         run: |
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || { echo 'Main advanced; newer run will release'; exit 1; }
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if git ls-remote --exit-code --heads origin gitops >/dev/null; then
-            git fetch origin gitops
-            git switch -C gitops origin/gitops
-          else
-            git switch -c gitops
+          printf '## Imagen\n\n- Imagen construida: `%s`\n- Trivy: %s\n' \
+            "${IMAGE:-pendiente}" "$TRIVY_RESULT" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish to GHCR
+    needs: [validate, build]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    outputs:
+      repository: ${{ steps.push.outputs.repository }}
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.bundle-id }}
+          path: ${{ runner.temp }}
+      - name: Load and verify the same image Trivy scanned
+        env:
+          EXPECTED_IMAGE_ID: ${{ needs.build.outputs.local-image-id }}
+        run: |
+          docker load -i "$RUNNER_TEMP/approved-image.tar.gz"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$EXPECTED_IMAGE_ID"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$image")" = "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+      - name: Push commit tag and verify registry digest
+        id: push
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          image="$repository:$GITHUB_SHA"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          if docker manifest inspect "$image" > "$RUNNER_TEMP/ghcr-manifest.txt" 2>&1; then
+            echo "::error::This commit tag already exists. Use its existing digest."
+            exit 1
           fi
-          git restore --source="$GITHUB_SHA" --staged --worktree helm/sensor-service
-          python - <<'EOF'
-          import os, pathlib, re
-          p = pathlib.Path('helm/sensor-service/values.yaml')
-          s = p.read_text()
-          s = re.sub(r'(?m)^  repository: .*$', '  repository: '+os.environ['IMAGE'], s)
-          s = re.sub(r'(?m)^  tag: .*$', '  tag: '+os.environ['GITHUB_SHA'], s)
-          p.write_text(s)
-          EOF
-          git add helm/sensor-service
-          git diff --cached --quiet || git commit -m "deploy: ${GITHUB_SHA} (run ${GITHUB_RUN_ID})"
-          git push origin HEAD:gitops
-          echo "Published $IMAGE:$GITHUB_SHA; ArgoCD will reconcile when online." >> "$GITHUB_STEP_SUMMARY"
+          if ! grep -qiE 'manifest unknown|no such manifest|not found' "$RUNNER_TEMP/ghcr-manifest.txt"; then
+            echo "::error::Could not establish whether the commit tag exists in GHCR."
+            exit 1
+          fi
+          docker push "$image" | tee "$RUNNER_TEMP/ghcr-push.txt"
+          digest="$(sed -nE 's/^.* digest: (sha256:[0-9a-f]{64}) size: [0-9]+.*$/\1/p' "$RUNNER_TEMP/ghcr-push.txt" | tail -n 1)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          docker manifest inspect "$repository@$digest" >/dev/null
+          printf 'repository=%s\ndigest=%s\n' "$repository" "$digest" >> "$GITHUB_OUTPUT"
+          printf '## GHCR\n\n- Etiqueta: `%s`\n- Referencia verificada: `%s@%s`\n' \
+            "$image" "$repository" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+  gitops-preview:
+    name: Prepare Helm patch
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Generate and validate a patch for review
+        env:
+          IMAGE_REPOSITORY: ${{ needs.publish.outputs.repository }}
+          IMAGE_DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          python3 .github/scripts/prepare-helm-preview.py helm/sensor-service/values.yaml
+          helm template sensor-service helm/sensor-service -f helm/sensor-service/values-dev.yaml \
+            > "$RUNNER_TEMP/gitops-preview.yaml"
+          grep -Fq "$IMAGE_REPOSITORY@$IMAGE_DIGEST" "$RUNNER_TEMP/gitops-preview.yaml"
+          git diff --check
+          git diff -- helm/sensor-service/values.yaml > "$RUNNER_TEMP/gitops-preview.patch"
+          test -s "$RUNNER_TEMP/gitops-preview.patch"
+          printf '## GitOps\n\nParche de valores Helm disponible para revisión.\n' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitops-preview-${{ github.sha }}
+          path: ${{ runner.temp }}/gitops-preview.patch
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
