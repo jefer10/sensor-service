@@ -190,3 +190,7 @@ def test_command_line_exit_code_fails_the_pipeline_step(fake, monkeypatch):
         runpy.run_path(str(SCRIPTS_DIR / "check-running-service.py"), run_name="__main__")
 
     assert exit_info.value.code == 1
+
+
+def test_service_urls_always_target_the_loopback_interface():
+    assert checker.loopback_url(18080) == "http://127.0.0.1:18080"

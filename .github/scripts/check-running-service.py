@@ -15,7 +15,13 @@ import urllib.error
 import urllib.request
 import uuid
 
-HOST = "127.0.0.1"
+def loopback_url(port: int) -> str:
+    """Build a URL on the loopback interface, where the smoke test publishes the container ports.
+
+    Plain HTTP is intended: the traffic never leaves the runner. The address stays literal
+    so static analysis can see the loopback exemption of python:S5332.
+    """
+    return f"http://127.0.0.1:{port}"
 
 
 class CheckFailed(Exception):
@@ -106,8 +112,8 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     try:
-        wait_until_ready(f"http://{HOST}:{args.management_port}", args.timeout)
-        lines = check_service(f"http://{HOST}:{args.http_port}", args.expected_commit, args.expected_version)
+        wait_until_ready(loopback_url(args.management_port), args.timeout)
+        lines = check_service(loopback_url(args.http_port), args.expected_commit, args.expected_version)
     except CheckFailed as failure:
         print(f"Smoke test FAILED: {failure}")
         return 1
