@@ -18,6 +18,9 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Pruebas de integración con Testcontainers, PostgreSQL y Failsafe. Verifican persistencia, restricciones y consistencia entre POST y GET. El workflow inicial recoge los resultados de Failsafe.
 - Apache License 2.0 para el código original, con texto oficial, declaración en Maven y ADR de selección.
 - Validación de dependencias, manifiestos, secretos e imagen con Trivy. Los reportes registran metadatos de hallazgos sin exponer los valores detectados.
+- Pruebas pytest de los scripts de CI en `src/test/python`, con cobertura mínima de 80 % y reporte XML importado por SonarQube Cloud junto al de JaCoCo.
+- Gate global de SonarQube en CI ([ADR-018](docs/adr/ADR-018.md)): la publicación exige análisis del mismo commit, cobertura global de al menos 80 %, cero vulnerabilidades y seguridad A.
+- `CLAUDE.md` importa `AGENTS.md` como fuente única de instrucciones para Claude Code.
 
 ### Changed
 
@@ -31,6 +34,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 
 ### Fixed
 
+- SHA de `actions/configure-pages` v6.0.0 truncado e inexistente en el workflow de Pages.
 - Objetivo de compilación Java 17, compatible con el Dockerfile y el JDK 21 de desarrollo.
 - Normalización de `recordedAt` a microsegundos para conservar el mismo instante al consultar el registro en PostgreSQL.
 
@@ -39,6 +43,9 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Exclusión de archivos de entorno, claves, credenciales y artefactos locales en Git y en el contexto de Docker. El ejemplo de entorno queda disponible con la contraseña vacía.
 - Acciones fijadas por SHA, binario Trivy verificado mediante SHA-256, imágenes base fijadas por digest y permiso de escritura a GHCR limitado al trabajo de publicación.
 - SonarScanner for Maven fijado a 5.8.0.7211, compatible con Maven 3.9. El análisis de `main` importa el XML combinado de JaCoCo y `Publish to GHCR` exige un Quality Gate exitoso.
+- Los scripts de CI limitan las rutas recibidas por argumento al checkout y a `RUNNER_TEMP` (SonarQube `pythonsecurity:S8707`).
+- La descarga de Trivy solo acepta HTTPS, también en las redirecciones (`shell:S6506`).
+- Las dependencias Python de CI y del portal se instalan solo como wheels desde lockfiles con hashes (`githubactions:S8541` y `S8544`).
 
 [keep-a-changelog]: https://keepachangelog.com/es-ES/1.1.0/
 [semver]: https://semver.org/lang/es/

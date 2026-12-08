@@ -5,7 +5,7 @@ La actividad Trabajo K8S de la Universidad de La Sabana pide un microservicio de
 | Criterio | Puntos | Evidencia disponible | Evidencia pendiente |
 | --- | ---: | --- | --- |
 | Construcción, Docker, Helm, Kubernetes y ArgoCD | 5 | API y PostgreSQL probados con Compose. El chart pasa `helm lint` y renderiza overrides para dev y prod | Instalar ArgoCD, aplicar la Application y comprobar el despliegue saludable de la imagen aprobada en Kubernetes |
-| Automatización y entregables | 5 | [Primer run en GitHub Actions](https://github.com/jefer10/sensor-service/actions/runs/48159794668) con 25 pruebas, JaCoCo, PIT, Helm y Trivy aprobados. Código en [GitHub](https://github.com/jefer10/sensor-service) | Verificar el Quality Gate en SonarQube Cloud y el digest de GHCR. Demostrar después el despliegue automático y entregar el video |
+| Automatización y entregables | 5 | [Run 48167982369](https://github.com/jefer10/sensor-service/actions/runs/48167982369) en `main`: 25 pruebas Java, JaCoCo, PIT, Helm, Trivy y Quality Gate de [SonarQube Cloud](https://sonarcloud.io/summary/overall?id=jefer10_sensor-service) aprobados. Imagen publicada en GHCR con digest `sha256:3b02a953…491ba2`. Pruebas pytest de los scripts de CI con 100 % de cobertura local. Código en [GitHub](https://github.com/jefer10/sensor-service) | Verificar en `main` la corrección de las 7 vulnerabilidades de SonarQube y el gate global ([ADR-018](adr/ADR-018.md)). Demostrar después el despliegue automático y entregar el video |
 | Documentación, estructura y presentación | 5 | Guías de uso, código organizado por responsabilidad y ADR versionados | Completar guías y evidencias del despliegue. Grabar un video que explique el flujo completo |
 
 ## Evidencia de extremo a extremo

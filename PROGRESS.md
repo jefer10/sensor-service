@@ -2,8 +2,9 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Integración de SonarQube Cloud sobre el pipeline público ya validado.
-- **Estado general** MVP local funcional. La ejecución de CI, el Quality Gate remoto y GHCR se verifican por separado. GitOps conserva la generación de un parche revisable para una fase posterior.
+- **Fase actual** Calidad y seguridad: corrección de los 7 hallazgos de SonarQube Cloud, pruebas de los scripts Python y gate global. Kubernetes y ArgoCD esperan la revisión de esta fase por el usuario.
+- **Estado general** MVP local funcional. CI en `main`, Quality Gate *Sonar way* y publicación en GHCR verificados en el run 48167982369. Correcciones de seguridad validadas localmente, pendientes del análisis de SonarQube en `main`.
+- **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
 
 ## Estado por componente
@@ -23,11 +24,13 @@
 | Helm | COMPLETADO Y VALIDADO | `helm lint` pasó para valores por defecto, dev y prod. `helm template` renderizó dev con una réplica de API, prod con dos y PostgreSQL con una. Instalación pendiente |
 | Kubernetes local | PENDIENTE | `kubectl config current-context` devuelve que no hay contexto. Falta habilitar y verificar el clúster |
 | ArgoCD | IMPLEMENTADO SIN VALIDAR | Existe `argocd/application-dev.yaml` para la rama `gitops`, con URL provisional. Instalación y sincronización pendientes |
-| GitHub Actions | COMPLETADO Y VALIDADO | [Primer run](https://github.com/jefer10/sensor-service/actions/runs/48159794668) de `main`, SHA `3f6758b`. `Validate` y `Build and scan` aprobados. Artefactos JaCoCo, PIT, Surefire, Failsafe y Trivy descargados y comprobados |
-| GHCR | PENDIENTE | El primer run omitió publicación y generación del parche GitOps. Hacen falta el Quality Gate remoto y la habilitación de `RELEASE_ENABLED` antes de publicar y verificar el pull público por digest |
+| GitHub Actions | COMPLETADO Y VALIDADO | [Run 48167982369](https://github.com/jefer10/sensor-service/actions/runs/48167982369) de `main`, SHA `fcdbbff` (PR #2): `Validate`, `Build and scan`, `Publish to GHCR` y `Prepare Helm patch` en `success`. `RELEASE_ENABLED=true` |
+| GHCR | COMPLETADO Y VALIDADO | `ghcr.io/jefer10/sensor-service:fcdbbfffd2ef22648344869e21eb095e9a96531a`, digest `sha256:3b02a9533f9db5b88e30e2dcf98363f522baf08f824853d65424f7322d491ba2`. El manifiesto responde HTTP 200 con token anónimo, por lo que el paquete es público. El artefacto `gitops-preview` contiene el parche Helm con ese digest. El token de `gh` carece de `read:packages` para listar versiones |
+| Pruebas Python de CI | COMPLETADO Y VALIDADO (local) | 52 aprobadas y 1 omitida en Windows (enlace simbólico sin privilegio, se ejecuta en Linux). Cobertura de `.github/scripts` 129/129 sentencias y 56/56 ramas (100 %). Ejecución en Actions pendiente del PR |
+| Gate global de SonarQube | IMPLEMENTADO SIN VALIDAR | `sonar-overall-gate.py` ([ADR-018](docs/adr/ADR-018.md)). Solo corre en `main`; primera ejecución tras integrar el PR |
 | Trivy | COMPLETADO Y VALIDADO | v0.77.0 verificado por SHA-256 y ejecutado localmente y en Actions. Fuente y Helm renderizado: 81 hallazgos de configuración. Imagen: 148 vulnerabilidades de gravedad media o baja. Cero críticos y cero secretos detectados en ambos reportes. Se conservan todos los hallazgos |
-| SonarQube Cloud | EN PROGRESO | [Proyecto público verificado](https://sonarcloud.io/project/overview?id=jefer10_sensor-service). Presencia de `SONAR_TOKEN` comprobada por nombre. El análisis inicial carecía de Quality Gate calculado. Pendiente verificar el primer análisis desde `ci.yml` |
-| MkDocs local | COMPLETADO Y VALIDADO | `mkdocs build --strict` con dependencias en un directorio temporal. Comprobados el índice, la evaluación y los enlaces y páginas de los 16 ADR |
+| SonarQube Cloud | EN PROGRESO | Análisis por CI `3d1ffd98-0fd6-4af2-8852-c7e959a111ad` sobre `fcdbbff`, Quality Gate *Sonar way* OK. Global: 7 vulnerabilidades, seguridad C, cobertura 32,1 %. Correcciones en el PR de esta fase; verificar el siguiente análisis de `main` |
+| MkDocs local | COMPLETADO Y VALIDADO | `mkdocs build --strict` con el lockfile con hashes instalado solo como wheels en un entorno temporal. Incluye los 18 ADR |
 | GitHub Pages | IMPLEMENTADO SIN VALIDAR | Workflow declarado. Publicación y comprobación de la URL pendientes |
 | Archify | PENDIENTE | Se recibieron dos imágenes de referencia, correspondientes al despliegue objetivo y a las capas del microservicio. Falta generar y validar los diagramas interactivos desde el código |
 | Observabilidad | EN PROGRESO | Readiness de Actuator validada. Endpoint de métricas configurado, pendiente comprobar su consumo. Prometheus, Grafana, Metrics Server, HPA y k6 pendientes |
@@ -83,9 +86,33 @@ La validación final de Compose reconstruyó la API con `COMMIT_SHA=5a51a9bd0656
 - MkDocs pasó `build --strict` y renderizó el ADR-017 y la página de evaluación. GitHub Pages se conserva como publicación posterior junto con los diagramas revisados de Archify.
 - El [run 48159794668](https://github.com/jefer10/sensor-service/actions/runs/48159794668) confirmó por artefactos 21 pruebas de Surefire y 4 de Failsafe, 196/201 instrucciones cubiertas globalmente y 8/8 en dominio, y 3 mutantes eliminados. Los artefactos de calidad y Trivy conservan 14 días de retención. El repositorio aplica permisos predeterminados de lectura para Actions.
 
+## Fase de calidad y seguridad (2026-12-08)
+
+Rama `fix/sonar-vulnerabilidades`. Los hallazgos se consultaron en la API pública de SonarQube Cloud (`api/issues/search?types=VULNERABILITY`) sobre el análisis `3d1ffd98`. No había security hotspots, bugs ni code smells abiertos.
+
+| # | Archivo y línea | Regla | Severidad | Causa | Riesgo | Corrección | Resultado |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1-2 | `.github/scripts/prepare-helm-preview.py` L15 y L24 | `pythonsecurity:S8707` path injection | MAJOR, seguridad alta | Lee y escribe la ruta recibida en `sys.argv` sin validarla | Un argumento manipulado, por una persona o un agente, podría leer o sobrescribir archivos fuera del checkout | `ci_paths.confined_path` resuelve la ruta (`realpath`) y exige que esté dentro del checkout (`commonpath`) | Corregido y probado localmente. Cierre pendiente del análisis en `main` |
+| 3-4 | `.github/scripts/trivy-report.py` L11 y L14 | `pythonsecurity:S8707` | MAJOR, seguridad alta | Escribe el reporte y lee los escaneos desde rutas de `sys.argv` | Escritura o lectura fuera de las carpetas del runner | Las rutas deben estar en el checkout o en `RUNNER_TEMP` | Igual que 1-2 |
+| 5 | `.github/workflows/pages.yml` L29 | `githubactions:S8541` | MAJOR, seguridad media | `pip install` sin `--only-binary :all:` | Una distribución sin wheel ejecutaría su `setup.py` en el runner con permisos de Pages | Instalación solo con wheels; comprobado con `pip download --only-binary :all:` para Linux y Python 3.12 | Corregido. Cierre pendiente |
+| 6 | `.github/workflows/pages.yml` L29 | `githubactions:S8544` | MAJOR, seguridad media | Solo `mkdocs-material` estaba fijado; las 28 dependencias transitivas no | Una versión comprometida o alterada se instalaría sin detección | Lockfile `requirements-docs.txt` con hashes generado con `uv` y `--require-hashes` | Corregido. Cierre pendiente |
+| 7 | `.github/scripts/install-trivy.sh` L11 | `shell:S6506` | MAJOR, seguridad media | `curl --location` sin restringir el protocolo de las redirecciones | Degradación a HTTP en una redirección. La suma SHA-256 ya impedía usar un binario alterado | `--proto '=https' --proto-redir '=https' --tlsv1.2` | Corregido. Cierre pendiente |
+
+Ningún hallazgo se marcó como falso positivo ni se desactivaron reglas. La página pública de reglas de Sonar ya no está disponible: las correcciones siguen el patrón estándar de cada regla y se dan por cerradas solo cuando SonarQube las cierre.
+
+**Otros hallazgos de la revisión:** el SHA de `actions/configure-pages` en `pages.yml` estaba truncado (36 caracteres) y no existía, así que Pages habría fallado al habilitarse. Se corrigió con el commit del tag v6.0.0. Las otras ocho acciones coinciden con su tag. Al pasar la instalación a `--only-binary :all:` apareció un error de YAML (`: ` en un escalar plano), detectado al parsear los workflows y corregido con `run: |`.
+
+**Revisión del pipeline:** se conservan el evento `pull_request` (sin `pull_request_target`), los permisos de lectura por defecto, `packages: write` solo en `Publish to GHCR`, `persist-credentials: false`, `SONAR_TOKEN` solo en los pasos de `main` y la publicación solo desde `main` con `RELEASE_ENABLED`. Los PR de forks no reciben secretos. El token de Sonar llega al gate global por variable de entorno y no se imprime.
+
+**Análisis automático de SonarQube:** desactivado según evidencia indirecta. El análisis `5bf41165` (21:12, sin versión, `175d869`) corresponde a un análisis automático. El análisis por CI de las 21:42 terminó con éxito, y SonarQube Cloud lo rechaza mientras el automático está activo. Confirmarlo visualmente en **Administration → Analysis Method**.
+
+**Validaciones locales:** `mvn -B -ntp clean verify` con 21 Surefire y 4 Failsafe aprobadas, JaCoCo 196/201 instrucciones (97,5 %) y 23/24 líneas; `mvn -B -ntp pitest:mutationCoverage` con 3/3 mutantes eliminados; `python -m pytest` con 52 aprobadas, 1 omitida y 100 % de cobertura; `mkdocs build --strict` aprobado; YAML de ambos workflows parseado; búsqueda de patrones de secretos en los cambios sin resultados.
+
+**Bloqueos y deuda:** Gitleaks no está instalado localmente; Trivy cubre los secretos en CI. La ejecución de actionlint mediante Docker fue denegada por la política de permisos de la sesión, así que la sintaxis de los workflows se valida en GitHub. El análisis Sonar solo corre en `main`, por lo que la configuración de `sonar.tests` y del XML Python se comprueba tras integrar el PR. El paquete GHCR no se puede listar con el token actual de `gh` (falta `read:packages`).
+
 ## Orden restante
 
-1. Verificar los primeros runs de GitHub Actions, el Quality Gate en SonarQube Cloud y una imagen pública en GHCR. Revisar Projects según los permisos disponibles.
+1. Integrar el PR de calidad y seguridad tras revisarlo, comprobar en el run de `main` las pruebas Python, el Quality Gate, el gate global y la nueva imagen, y registrar el cierre de los 7 hallazgos en SonarQube Cloud.
 2. En la fase posterior, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps en Kubernetes.
 3. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
@@ -99,6 +126,11 @@ git diff --cached --check
 mvn -B test
 mvn -B clean verify
 mvn -B pitest:mutationCoverage
+.venv\Scripts\python -m pip install --only-binary :all: --require-hashes -r requirements-ci.txt
+.venv\Scripts\python -m pytest
+gh run list --limit 5
+Invoke-RestMethod "https://sonarcloud.io/api/qualitygates/project_status?projectKey=jefer10_sensor-service"
+Invoke-RestMethod "https://sonarcloud.io/api/issues/search?componentKeys=jefer10_sensor-service&types=VULNERABILITY&resolved=false"
 docker compose ps
 docker compose exec -T app curl -fsS http://127.0.0.1:8081/actuator/health/readiness
 Invoke-RestMethod http://127.0.0.1:8080/api/version
