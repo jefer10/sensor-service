@@ -45,17 +45,22 @@ spec:
             - {name: SPRING_SQL_INIT_MODE, value: "never"}
           # startupProbe da hasta 150 s al arranque; luego readiness saca el Pod del Service
           # si la base no responde y liveness lo reinicia si la JVM deja de responder.
+          # timeoutSeconds 3: con límite de 0,5 CPU, Actuator superó 1 s (el valor por defecto)
+          # durante el arranque y al reiniciar PostgreSQL.
           startupProbe:
             httpGet: {path: /actuator/health/liveness, port: management}
             periodSeconds: 5
+            timeoutSeconds: 3
             failureThreshold: 30
           readinessProbe:
             httpGet: {path: /actuator/health/readiness, port: management}
             periodSeconds: 5
+            timeoutSeconds: 3
             failureThreshold: 3
           livenessProbe:
             httpGet: {path: /actuator/health/liveness, port: management}
             periodSeconds: 10
+            timeoutSeconds: 3
             failureThreshold: 3
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
