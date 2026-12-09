@@ -104,6 +104,16 @@ La sonda [`src/test/k8s/availability-probe.yaml`](https://github.com/jefer10/sen
 
 **Causa.** La readiness de la API incluye la base de datos. Con una sola réplica de la API y una de PostgreSQL, el Service queda sin endpoints mientras la base arranca. No es alta disponibilidad: el clúster tiene un nodo.
 
+**Rolling update de la API** con la promoción automática de `65e0f5e` y el rollback a `59eed72`, el 2026-12-09:
+
+| Cambio | Solicitudes | Éxito | Fallos | Sin respuesta |
+| --- | --- | --- | --- | --- |
+| Promoción `59eed72` → `65e0f5e` | 1.753 | 100 % | 0 | 0 s |
+| Rollback `65e0f5e` → `59eed72` | Ventana completa: 3.080 solicitudes, 99,805 % de éxito | | 1 rechazo y 1 timeout | 2,57 s |
+| Reanudación `59eed72` → `65e0f5e` | | | 3 rechazos y 1 timeout | 3,16 s |
+
+La latencia de la ventana completa fue de 6,8 ms en p50 y 119 ms en p99. La estrategia `maxSurge: 1` y `maxUnavailable: 0` mantiene un Pod listo durante todo el cambio. Aun así, el Pod saliente puede dejar de aceptar conexiones antes de que el Service retire su endpoint, y esto depende del instante. La mitigación propuesta es un `preStop` con la acción `sleep` de unos 5 s. PostgreSQL no se reinició en ninguno de los tres cambios.
+
 ## Backup y restauración de PostgreSQL
 
 Un PVC no es un backup: la StorageClass `hostpath` usa `reclaimPolicy: Delete`, así que borrar el PVC borra los datos, y el volumen vive dentro de la VM de Docker Desktop.
