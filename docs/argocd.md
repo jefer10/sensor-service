@@ -170,6 +170,22 @@ Un rollback es un commit en `gitops`. ArgoCD lo aplica igual que cualquier otro 
 2. **Verificar.** ArgoCD sincroniza la revisión del rollback en el siguiente ciclo de consulta (hasta unos 3 minutos). `/api/version` debe devolver el commit anterior, y el digest ejecutado debe coincidir.
 3. **Reanudar.** Commit en `gitops` con `"paused": false` y, si se había cambiado, `gh variable set GITOPS_ENABLED --body true`. Para volver a la versión deseada sin un commit nuevo, basta con volver a ejecutar el job **Promote to GitOps** del run correspondiente: `gh run rerun <run-id> --job <job-id>`. El job promueve de nuevo esa imagen, porque desciende de la marca de agua restaurada. El siguiente commit aprobado en `main` también reanuda el flujo.
 
+### Evidencia de la Etapa 4 (2026-12-09)
+
+| Paso | Resultado |
+| --- | --- |
+| Commit en `main` | `65e0f5e` (PR #14), 03:30:23 UTC |
+| CI | Run [48221387259](https://github.com/jefer10/sensor-service/actions/runs/48221387259) con todos los gates aprobados |
+| Imagen | `ghcr.io/jefer10/sensor-service@sha256:b03cbf62…746e4` |
+| `gitops` | `87b428e`, escrito por `github-actions[bot]` a las 03:34:53 |
+| ArgoCD | Sync automático (`initiatedBy: automated`) a las 03:37:32 |
+| Pod listo y `/api/version` | 03:38:54, **8 min 31 s** después del merge. 0 fallos en la sonda |
+| Rollback | `71ecbfb` (revert) y `1ac8da9` (pausa). El job reejecutado se omitió por la pausa. Pod con `59eed72` listo 1 min 54 s después del push |
+| Reanudación | `7a2e1af` (pausa desactivada) y reejecución del job, que escribió `8e68645`. Pod con `65e0f5e` listo a las 03:45:48 |
+| Datos | PVC, StatefulSet y Pod de PostgreSQL sin cambios. Las mediciones se conservaron |
+
+La disponibilidad medida está en la [guía de Kubernetes](kubernetes.md#disponibilidad-medida).
+
 ## Recursos de ArgoCD
 
 El manifiesto oficial no define requests ni limits.
