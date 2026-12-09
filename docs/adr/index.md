@@ -21,3 +21,4 @@ Cada ADR indica el estado de su decisión y las comprobaciones pendientes cuando
 - [ADR-017: Licencia Apache 2.0](ADR-017.md)
 - [ADR-018: Gate global de SonarQube y pruebas de los scripts de CI](ADR-018.md)
 - [ADR-019: Build Once con el JAR verificado por CI](ADR-019.md)
+- [ADR-020: Retirar MkDocs: portal estático en HTML, CSS y JavaScript](ADR-020.md)

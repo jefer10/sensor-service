@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-09 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Kubernetes, Helm y ArgoCD. Etapas 1 a 4 integradas (PR #10 a #17). **Etapa 4 validada** y **terminación ordenada validada**: 0 solicitudes fallidas en tres actualizaciones entre versiones con `preStop`, incluido un rollback. Antes hubo 2,57 s y 3,16 s sin respuesta. Pendiente: confirmación del cambio de la contraseña de ArgoCD. Siguiente: Archify, MkDocs y GitHub Pages.
+- **Fase actual** Kubernetes, Helm y ArgoCD. Etapas 1 a 4 integradas (PR #10 a #17). **Etapa 4 validada** y **terminación ordenada validada**: 0 solicitudes fallidas en tres actualizaciones entre versiones con `preStop`, incluido un rollback. Antes hubo 2,57 s y 3,16 s sin respuesta. Pendiente: confirmación del cambio de la contraseña de ArgoCD. **Fase 5 (documentación visual)** iniciada el 2026-12-09: MkDocs retirado por decisión del usuario ([ADR-020](docs/adr/ADR-020.md)). Siguiente: investigación de Archify, diagramas interactivos y portal estático en GitHub Pages.
 - **Estado general** El usuario validó el cierre de CI, DevSecOps y *Build Once* ([ADR-019](docs/adr/ADR-019.md)), integrado en `main` con el PR #9 (`9f972f0`). Línea base aprobada: [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) sobre `59eed72`, 25 pruebas Java, 70 pruebas Python, PIT aprobado, SonarQube con 99,6 % de cobertura global, 0 vulnerabilidades y seguridad A, Trivy sin hallazgos bloqueantes. Imagen `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
@@ -30,13 +30,13 @@
 | Gate global de SonarQube | COMPLETADO Y VALIDADO | Bloqueó la publicación en los runs 48174765054, 48188977661 y 48190260666 y aprobó en el [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) (análisis `e39cae87`: 0 vulnerabilidades, seguridad A, cobertura 99,6 %) ([ADR-018](docs/adr/ADR-018.md)) |
 | Trivy | COMPLETADO Y VALIDADO | v0.77.0 verificado por SHA-256 y ejecutado localmente y en Actions. Fuente y Helm renderizado: 81 hallazgos de configuración. Imagen: 148 vulnerabilidades de gravedad media o baja. Cero críticos y cero secretos detectados en ambos reportes. Se conservan todos los hallazgos |
 | SonarQube Cloud | COMPLETADO Y VALIDADO | Análisis `e39cae87-33f1-46a5-aa97-2b1424502615` sobre `59eed72`: Quality Gate OK, cobertura global 99,6 %, 0 vulnerabilidades, seguridad A, duplicación 0 %. Los 7 hallazgos de la fase de calidad figuran como FIXED |
-| MkDocs local | COMPLETADO Y VALIDADO | `mkdocs build --strict` con el lockfile con hashes instalado solo como wheels en un entorno temporal. Incluye los 18 ADR |
-| GitHub Pages | IMPLEMENTADO SIN VALIDAR | Workflow declarado. Publicación y comprobación de la URL pendientes |
+| MkDocs local | RETIRADO | Validado antes con `mkdocs build --strict`. Retirado el 2026-12-09 por decisión del usuario ([ADR-020](docs/adr/ADR-020.md)). Se conservan los Markdown y los ADR |
+| GitHub Pages | PENDIENTE | Pages no está habilitado y `PAGES_ENABLED` no existe (verificado el 2026-12-09). El workflow `Documentation` bloquea la publicación hasta que exista el portal estático |
 | Archify | PENDIENTE | Se recibieron dos imágenes de referencia, correspondientes al despliegue objetivo y a las capas del microservicio. Falta generar y validar los diagramas interactivos desde el código |
 | Observabilidad | EN PROGRESO | Readiness de Actuator validada. Endpoint de métricas configurado, pendiente comprobar su consumo. Prometheus, Grafana, Metrics Server, HPA y k6 pendientes |
 | ngrok y video | PENDIENTE | Se requieren autorización para el túnel, protección de la API, URL verificable y evidencia del despliegue |
 
-Los estados **COMPLETADO Y VALIDADO**, **IMPLEMENTADO SIN VALIDAR**, **EN PROGRESO**, **PENDIENTE** y **BLOQUEADO** aplican al alcance indicado en cada fila.
+Los estados **COMPLETADO Y VALIDADO**, **IMPLEMENTADO SIN VALIDAR**, **EN PROGRESO**, **PENDIENTE**, **BLOQUEADO** y **RETIRADO** aplican al alcance indicado en cada fila.
 
 ## Resultados de las pruebas
 
@@ -565,11 +565,22 @@ En U2 el `sleep` tardó más que los 5 s configurados, coherente con la carga de
 
 **Operación.** Cada `port-forward` y cada recolector se cierra por su PID registrado, sin terminar otros procesos `kubectl`.
 
+## Fase 5. Documentación visual: retiro de MkDocs (2026-12-09)
+
+El usuario aprobó el cierre técnico de CI/CD (PR #16, #17 y #18 integrados; `gitops` con la imagen de `08969b5`) y decidió retirar MkDocs y MkDocs Material ([ADR-020](docs/adr/ADR-020.md)).
+
+- **Rama** `chore/remove-mkdocs`.
+- **Eliminado** `mkdocs.yml`, `requirements-docs.in` y `requirements-docs.txt`. Se verificó antes que ambos requisitos solo contenían `mkdocs-material` y sus 28 dependencias transitivas, y que `requirements-ci.*`, `pom.xml` (SonarQube) y `pyproject.toml` no los usan.
+- **Workflow `Documentation`** sin Python ni `mkdocs build`. Conserva permisos mínimos, acciones por SHA, solo `main` y `PAGES_ENABLED`, más un paso que bloquea la publicación hasta que exista el portal.
+- **Sin promoción innecesaria.** El PR solo modifica rutas incluidas en `paths-ignore` del push de `ci.yml` (`docs/**`, Markdown de la raíz, `mkdocs.yml`, `requirements-docs.*` y `pages.yml`). Por eso no se tocan `ci.yml` ni `.gitignore`, cuyas entradas de MkDocs quedan sin efecto: cambiarlas dispararía CI, una imagen nueva y su promoción a `gitops`. El PR sí ejecuta `Validate` y `Build and scan` sin publicar, porque los PR no filtran rutas.
+- **Conservado** todos los Markdown, ADR, guías, evidencias y el registro histórico de la validación de MkDocs.
+
 ## Orden restante
 
-1. Confirmar el cambio de la contraseña de ArgoCD y eliminar `argocd-initial-admin-secret`.
-2. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
-3. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
+1. Confirmar el cambio de la contraseña de ArgoCD y eliminar `argocd-initial-admin-secret` (pendiente de confirmación del usuario).
+2. Investigar la fase `Failed` del Pod saliente durante los rolling updates con eventos, logs y códigos de terminación, sin cambiar infraestructura antes de demostrar la causa.
+3. Instalar Archify fijado tras revisarlo, generar y revisar los diagramas interactivos, implementar el portal estático y, con autorización, publicarlo en Pages y verificar el enlace del README.
+4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
 
 ## Comandos para continuar
 

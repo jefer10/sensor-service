@@ -29,7 +29,7 @@ Priorizar un MVP funcional. Durante cada etapa explicar qué se modifica, por qu
 | `Dockerfile` y `compose.yaml` | Imagen y entorno de desarrollo con Docker Compose |
 | `Dockerfile.ci` y `Dockerfile.ci.dockerignore` | Imagen de CI que empaqueta el JAR verificado, sin recompilar ([ADR-019](docs/adr/ADR-019.md)) |
 | `helm/`, `argocd/`, `.github/workflows/` | Despliegue declarativo y automatización |
-| `docs/` y `mkdocs.yml` | Portal, arquitectura, evaluación y ADR |
+| `docs/` | Guías, arquitectura, evaluación y ADR, fuente del portal estático |
 | `.github/scripts`, `src/test/python` y `pyproject.toml` | Scripts Python de CI, sus pruebas pytest y configuración de cobertura |
 | `CLAUDE.md` | Importa este archivo para Claude Code sin duplicarlo |
 
@@ -83,7 +83,7 @@ Conservar los [ADR numerados](docs/adr/index.md) sobre arquitectura, operación,
 
 Verificar Archify desde su fuente oficial antes de ejecutarlo. Generar diagramas HTML interactivos desde la implementación real y rotular los componentes propuestos. Cubrir solución, componentes, despliegue, CI/CD, GitOps, secuencias, persistencia, observabilidad y acceso remoto. Mantener como referencias la vista de despliegue objetivo y la vista de capas del microservicio aportadas por el usuario. No afirmar automatización por agente sin verificar configuración y cuota.
 
-El portal MkDocs Material en GitHub Pages reúne arquitectura, ADR, guías, pipeline, reportes revisados, historial de despliegues, versiones, observabilidad, estado, changelog, código fuente, Swagger mediante ngrok y video. Usar los Markdown como fuente, verificar enlaces y navegación y evitar duplicados. El README destaca la URL de Pages, provisional hasta publicarse, y enlaza Swagger, Actions y SonarQube cuando estén disponibles. El workflow de documentación es independiente.
+MkDocs se retiró ([ADR-020](docs/adr/ADR-020.md)). El portal estático en HTML, CSS y JavaScript, sin generador, framework ni backend, se publica en GitHub Pages y reúne arquitectura, ADR, guías, pipeline, reportes revisados, historial de despliegues, versiones, observabilidad, estado, changelog, código fuente, Swagger mediante ngrok y video. Usar los Markdown como fuente, verificar enlaces y navegación y evitar duplicados. El README destaca la URL de Pages, provisional hasta publicarse, y enlaza Swagger, Actions y SonarQube cuando estén disponibles. El workflow de documentación es independiente. No modificar `ci.yml` ni otros archivos fuera de su `paths-ignore` en cambios solo de documentación: un push a `main` que dispare CI publica una imagen y la promueve a `gitops`.
 
 ## Continuación y registro
 
