@@ -400,3 +400,53 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 14
+
+  # Etapa 4 (ADR-006): moves the approved image to the gitops branch that ArgoCD watches.
+  # CI never reaches the cluster. Only this job may write, and only to gitops, without force.
+  # Recovery when the push fails after publishing: re-run the failed jobs of the same run;
+  # the published repository and digest are reused and the promotion is idempotent.
+  gitops-promote:
+    name: Promote to GitOps
+    needs: [validate, build, publish, gitops-preview]
+    if: >-
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      vars.RELEASE_ENABLED == 'true' && vars.GITOPS_ENABLED == 'true' &&
+      needs.validate.outputs.sonar-gate == 'success' && needs.publish.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    # One promotion at a time; a newer pending run replaces an older one, and the script
+    # also refuses commits older than the last promotion.
+    concurrency:
+      group: gitops-promotion
+      cancel-in-progress: false
+    steps:
+      - name: Check out the commit that passed CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the gitops branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gitops
+          path: gitops-branch
+          fetch-depth: 0
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Promote the verified image
+        env:
+          GITOPS_ENABLED: ${{ vars.GITOPS_ENABLED }}
+          RELEASE_ENABLED: ${{ vars.RELEASE_ENABLED }}
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          SONAR_GATE: ${{ needs.validate.outputs.sonar-gate }}
+          IMAGE_REPOSITORY: ${{ needs.publish.outputs.repository }}
+          IMAGE_DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          export EXPECTED_REPOSITORY="ghcr.io/${GITHUB_REPOSITORY,,}"
+          python3 .github/scripts/promote-gitops.py | tee -a "$GITHUB_STEP_SUMMARY"
