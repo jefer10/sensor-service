@@ -1,0 +1,25 @@
+# AppProject dedicado (ADR-006). Limita lo que las Applications de sensor-service pueden
+# desplegar: un repositorio, el clúster local, el namespace dev y los tipos que usa el chart.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: sensor-service
+  namespace: argocd
+spec:
+  description: Sensor Service en Kubernetes local (Actividad 3)
+  sourceRepos:
+    - https://github.com/jefer10/sensor-service.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: dev
+  # Ningún recurso de alcance de clúster (namespaces, CRD, RBAC de clúster, StorageClass).
+  clusterResourceWhitelist: []
+  # Solo los tipos que renderiza el chart. Secrets, PVC, RBAC y Jobs quedan fuera: el Secret
+  # sensor-db y el PVC de PostgreSQL no los gestiona ArgoCD.
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: apps, kind: StatefulSet}
+    - {group: "", kind: Service}
+    - {group: "", kind: ConfigMap}
+  # Sin roles ni tokens de proyecto: la administración queda en el usuario admin local.
+  roles: []

@@ -1,10 +1,14 @@
+# Application del ambiente dev (ADR-006). Adopta el release que Helm CLI instaló en la Etapa 2:
+# mismo namespace, releaseName, ruta y valores, por lo que renderiza los mismos nombres y
+# selectores. Sin el finalizer resources-finalizer.argocd.argoproj.io: borrar la Application
+# no borra los recursos de dev.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: sensor-service-dev
   namespace: argocd
 spec:
-  project: default
+  project: sensor-service
   source:
     repoURL: https://github.com/jefer10/sensor-service.git
     targetRevision: gitops
@@ -16,6 +20,8 @@ spec:
     server: https://kubernetes.default.svc
     namespace: dev
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
+    # Primera adopción: sincronización manual y sin prune. La sincronización automática se
+    # habilita en un commit posterior, después de validar la adopción.
+    syncOptions:
+      - PruneLast=true
+      - FailOnSharedResource=true
