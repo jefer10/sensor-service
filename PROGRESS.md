@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Kubernetes, Helm y ArgoCD. Etapa 1 integrada con el PR #10 (`ace7f50`) y Etapa 2 con el PR #11 (`1c3a8cb`). **Etapa 3 (ArgoCD) completada y validada** el 2026-12-08 en la rama `feature/argocd-dev`, pendiente de revisión del PR y del cambio de la contraseña de administrador por el usuario. La Etapa 4 (GitOps automatizado) espera aprobación.
+- **Fase actual** Kubernetes, Helm y ArgoCD. Etapas 1, 2 y 3 integradas con los PR #10, #11 y #12 (`ae72dc6`). **Etapa 4 (GitOps automatizado) en progreso** en `feature/gitops-automation`: chart promovido a `gitops` (`5654462`) y automatización implementada. Faltan el merge, la demostración de extremo a extremo y el rollback.
 - **Estado general** El usuario validó el cierre de CI, DevSecOps y *Build Once* ([ADR-019](docs/adr/ADR-019.md)), integrado en `main` con el PR #9 (`9f972f0`). Línea base aprobada: [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) sobre `59eed72`, 25 pruebas Java, 70 pruebas Python, PIT aprobado, SonarQube con 99,6 % de cobertura global, 0 vulnerabilidades y seguridad A, Trivy sin hallazgos bloqueantes. Imagen `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
@@ -23,7 +23,7 @@
 | Herramientas auxiliares | COMPLETADO Y VALIDADO | kubectl cliente 1.36.1, Helm 4.3.3, Python 3.13.3, pip 25.0.1, Node.js 24.14.0 y npm 11.9.0. Helm está instalado por WinGet y no figura en el PATH: se invoca con la ruta completa |
 | Helm | COMPLETADO Y VALIDADO | Release `sensor-service` revisión 2 `deployed` en `dev`, con la imagen por digest `f09021d0…` y `/api/version` = `59eed72`. Prod solo se valida por render ([ADR-005](docs/adr/ADR-005.md)) |
 | Kubernetes local | COMPLETADO Y VALIDADO | Docker Desktop kubeadm, 1 nodo `docker-desktop` `Ready`, v1.36.1. Componentes del sistema en `Running`, `/readyz` aprobado y StorageClass `hostpath (default)`. Detalle en la sección *Fase Kubernetes, Helm y ArgoCD* |
-| ArgoCD | COMPLETADO Y VALIDADO | v3.6.4 en `argocd`. `sensor-service-dev` en `Synced` y `Healthy` sobre `gitops` `1c3a8cb`, adopción sin recrear recursos y `selfHeal` demostrado ([guía](docs/argocd.md)). Pendientes: cambio de la contraseña inicial y actualización automática de `gitops` (Etapa 4) |
+| ArgoCD | COMPLETADO Y VALIDADO | v3.6.4 en `argocd`. `sensor-service-dev` en `Synced` y `Healthy` sobre `gitops` `5654462`, adopción sin recrear recursos y `selfHeal` demostrado. AppProject `default` restringido ([guía](docs/argocd.md)). Pendiente: cambio de la contraseña inicial |
 | GitHub Actions | COMPLETADO Y VALIDADO | [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) de `main`, SHA `59eed72` (PR #8): `Validate`, `Build and scan`, `Publish to GHCR` y `Prepare Helm patch` en `success`, con *Build Once*. `RELEASE_ENABLED=true` |
 | GHCR | COMPLETADO Y VALIDADO | Imagen aprobada: `ghcr.io/jefer10/sensor-service:59eed72eb3b722c421bdda5ab8620f10e1a3461b`, digest `sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`, con la etiqueta del SHA-256 del JAR `56dc79bb…`. Imágenes anteriores: `9bf8082` (`sha256:39b47df9…bdc8278`) y `fcdbbff` (`sha256:3b02a953…491ba2`) |
 | Pruebas Python de CI | COMPLETADO Y VALIDADO | 70 pruebas en Actions y en local, con 100 % de cobertura de `.github/scripts`. XML importado por SonarQube Cloud |
@@ -394,9 +394,88 @@ Al promoverlos, el cambio de probes reiniciará el Pod de PostgreSQL una vez. Lo
 | `b8feca5` | `feat(argocd)`: `automated` y `selfHeal` |
 | Documentación | Commit de esta sección |
 
+### Etapa 4. GitOps automatizado (2026-12-09): EN PROGRESO
+
+El usuario integró el PR #12 (`ae72dc6`) y aprobó la Etapa 4. Rama `feature/gitops-automation`.
+
+**Diagnóstico inicial:**
+
+| Elemento | Estado |
+| --- | --- |
+| `main` | `ae72dc6` |
+| `gitops` | `1c3a8cb` |
+| Último run exitoso de `main` | [48205273687](https://github.com/jefer10/sensor-service/actions/runs/48205273687) |
+| Imágenes publicadas | `1c3a8cb` (`sha256:493b99cc…`, run 48202583528) y `ae72dc6` (`sha256:9ecc9005…`, run 48205273687). Ninguna desplegada |
+| Imagen desplegada | `59eed72` (`sha256:f09021d0…`) |
+| ArgoCD | `Synced` y `Healthy` |
+| Datos | UID del StatefulSet `7909adba…` y del PVC `df50a29b…`. 3 mediciones |
+| Memoria | Windows con 1,0 GB libres, `vmmemWSL` en 1.710 MB y 4.442 MB disponibles en la VM |
+
+**Seguridad de ArgoCD:**
+
+- **Contraseña de `admin`:** pendiente. `admin.passwordMtime` coincide con la creación de `argocd-initial-admin-secret` (01:12:31Z), así que el usuario todavía no la ha cambiado. El Secret inicial se conserva hasta su confirmación.
+- **AppProject `default`:** restringido de forma declarativa (`argocd/project-default.yaml`). Antes permitía cualquier repositorio, destino y recurso. `sensor-service-dev` siguió `Synced` y `Healthy`.
+- **Requests y limits:** se revisaron con el consumo real, unos 180 MiB en total. No se aplican límites hasta contar con métricas de picos (ver la [guía](docs/argocd.md#recursos-de-argocd)).
+
+**Promoción manual del chart a `gitops` (`5654462`):**
+
+1. **Backup verificado.** `sensors-dev-pre-chart-promotion-202612082118.dump`, SHA-256 `8f2d05de…`. Restauración efímera con 3 filas idénticas.
+2. **Diff revisado.** Solo cambian la anotación `Prune=false,Delete=false`, los dos `timeoutSeconds: 3` de PostgreSQL y `.gitattributes`. `values.yaml` no cambia.
+3. **Push sin force.** `1c3a8cb..5654462` a las 02:19:02 UTC.
+4. **Sincronización.** ArgoCD detectó la revisión unos 270 s después: no hay webhook y consulta Git por polling. Sincronizó de forma automática, sin intervención manual, a las 02:23:30.
+5. **Reinicio previsto de PostgreSQL.** El Pod pasó del UID `489e251e…` a `ce23bb24…`, con 0 reinicios, y estaba Ready a las 02:23:47. El Pod de la API no cambió.
+6. **Resultado.** El StatefulSet y el PVC conservaron sus UID, las 3 mediciones son idénticas y la aplicación está `Synced` y `Healthy` en `5654462`.
+7. **Disponibilidad medida con la sonda:**
+
+   | Medida | Resultado |
+   | --- | --- |
+   | Solicitudes | 1.112, con 98,65 % de éxito |
+   | Fallos | 15 `connection refused` y 0 timeouts |
+   | Indisponibilidad | **9,48 s** |
+   | Latencia | p50 de 8 ms, p99 de 127 ms y máximo de 1.251 ms |
+
+   **Causa.** La readiness de la API incluye la base, y con una réplica el Service se queda sin endpoints.
+
+**Automatización implementada:**
+
+| Commit | Contenido |
+| --- | --- |
+| `ecfc111` | Script `promote-gitops.py` y 33 pruebas |
+| `4d2ae7b` | Job `Promote to GitOps` |
+| `7d45fb3` | Sonda de disponibilidad |
+| `f672248` | AppProject `default` |
+
+**Validaciones locales:**
+
+| Validación | Resultado |
+| --- | --- |
+| pytest | 103 pruebas, 99,57 % de cobertura total, 99 % en `promote-gitops.py` |
+| actionlint 1.7.12 | Sin errores en ambos workflows |
+| Trivy sobre la sonda | Solo `KSV-0125` (MEDIUM), por la imagen `curlimages/curl` de `docker.io` fijada por digest. Se acepta como en GHCR |
+
+Las pruebas cubren:
+
+- Digest válido e inválido, repositorio inesperado y SHA incorrecto o desconocido.
+- Imagen no publicada o de otro commit.
+- Gates de Quality Gate, validación, build y publicación rechazados.
+- GitOps y publicación deshabilitados.
+- Ejecución repetida, ejecución antigua y commit divergente.
+- Mismo commit con otro digest y pausa de rollback.
+- Reanudación tras `git revert`.
+- Conflicto resuelto con reintento, conflicto persistente y rutas no autorizadas.
+- Promoción exitosa con evidencia.
+
+**Pendiente de esta etapa:**
+
+1. Revisión e integración del PR.
+2. Activar `GITOPS_ENABLED=true`.
+3. Cambio de código pequeño para la demostración de extremo a extremo, con la sonda durante el rolling update.
+4. Rollback por Git con pausa y retorno controlado.
+5. Confirmación de la contraseña de ArgoCD.
+
 ## Orden restante
 
-1. Etapa 4: GitOps automatizado desde CI hacia la rama `gitops`, despliegue verificado por `/api/version` y digest, y rollback.
+1. Completar la Etapa 4: demostración de extremo a extremo, disponibilidad durante el rolling update y rollback.
 3. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
 

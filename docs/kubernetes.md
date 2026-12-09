@@ -89,6 +89,21 @@ $db = docker ps --filter "label=io.kubernetes.pod.name=sensor-service-db-0" --fi
 docker exec $db psql -U sensors -d sensors -c "select count(*) from measurements"
 ```
 
+## Disponibilidad medida
+
+La sonda [`src/test/k8s/availability-probe.yaml`](https://github.com/jefer10/sensor-service/blob/main/src/test/k8s/availability-probe.yaml) consulta el Service ClusterIP de la API desde un namespace temporal y registra, cada 250 ms, el código HTTP, la latencia y el commit.
+
+**Reinicio de PostgreSQL** al promover el chart `5654462`, el 2026-12-09:
+
+| Medida | Resultado |
+| --- | --- |
+| Solicitudes | 1.112, de las que 1.097 respondieron 200 (98,65 %) |
+| Fallos | 15 `connection refused` y 0 timeouts |
+| Indisponibilidad | 9,48 s seguidos (02:23:49.99 → 02:23:59.47 UTC) |
+| Latencia | p50 de 8 ms y p99 de 127 ms |
+
+**Causa.** La readiness de la API incluye la base de datos. Con una sola réplica de la API y una de PostgreSQL, el Service queda sin endpoints mientras la base arranca. No es alta disponibilidad: el clúster tiene un nodo.
+
 ## Backup y restauración de PostgreSQL
 
 Un PVC no es un backup: la StorageClass `hostpath` usa `reclaimPolicy: Delete`, así que borrar el PVC borra los datos, y el volumen vive dentro de la VM de Docker Desktop.
@@ -120,4 +135,4 @@ Para restaurar sobre `dev`, con autorización y tras un backup previo, copiar el
 
 **Completado el 2026-12-08.** ArgoCD adoptó el release sin recrear recursos y es el único gestor de `dev`. El procedimiento real y sus evidencias están en la [guía de ArgoCD](argocd.md): backup verificado, instantánea de UID, diff vacío, sincronización manual con `prune: false` y luego `automated` con `selfHeal`.
 
-Desde entonces no se ejecutan `helm upgrade` ni `helm uninstall` sobre `dev`. Los cambios llegan por la rama `gitops`.
+Desde entonces no se ejecutan `helm upgrade` ni `helm uninstall` sobre `dev`. Los cambios llegan por la rama `gitops`, que desde la Etapa 4 actualiza el job `Promote to GitOps` ([guía de ArgoCD](argocd.md#promocion-automatica-a-gitops-etapa-4)).

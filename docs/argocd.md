@@ -130,8 +130,68 @@ La StorageClass `hostpath` sigue con `reclaimPolicy: Delete`: si se borra el PVC
 
 - No ejecutar `helm upgrade` ni `helm uninstall` sobre `dev`. Los cambios llegan por la rama `gitops`.
 - Los Secrets de release de Helm (`sh.helm.release.v1.sensor-service.v1` y `.v2`) se conservan como evidencia histórica. ArgoCD no los usa, y borrarlos no elimina recursos.
-- Antes de activar `prune: true`, revisar los recursos que podría eliminar. Hoy son los 6 del chart, y el StatefulSet ya lleva `Prune=false`.
+- Antes de activar `prune: true`, revisar los recursos que podría eliminar. Hoy son los 6 del chart, y el StatefulSet lleva `Prune=false,Delete=false` en `dev` desde la promoción `5654462`.
+- El AppProject `default` está restringido (`argocd/project-default.yaml`): sin repositorios, destinos ni recursos permitidos.
 - La rama `gitops` está protegida contra force push y eliminación, con historial lineal, también para administradores. No exige PR para que la automatización de la Etapa 4 pueda escribir en ella. Ningún workflow se dispara con un push a `gitops`.
+
+## Promoción automática a `gitops` (Etapa 4)
+
+El job `Promote to GitOps` de `ci.yml` cierra la cadena: commit en `main`, `Validate` (Maven, JaCoCo, PIT, pytest, Helm, Trivy, SonarQube y el gate global), `Build and scan` (JAR verificado, Docker, prueba funcional y Trivy), `Publish to GHCR`, **commit automático en `gitops`** y sincronización de ArgoCD. GitHub Actions nunca se conecta al clúster: ArgoCD consulta Git con una conexión saliente.
+
+**Condiciones.** El job se ejecuta solo en `push` o `workflow_dispatch` de `main`, con `RELEASE_ENABLED=true` y `GITOPS_ENABLED=true`, y solo si el gate de SonarQube y `Publish to GHCR` terminaron en `success`. El script vuelve a comprobar todo esto antes de escribir: los resultados de `Validate`, `Build and scan` y `Publish`, el gate de Sonar, la rama y el evento.
+
+**Qué escribe** [`promote-gitops.py`](https://github.com/jefer10/sensor-service/blob/main/.github/scripts/promote-gitops.py), con rutas constantes:
+
+1. Copia `helm/sensor-service/` y `.gitattributes` del commit que superó CI. Es el chart aprobado, no el que ya estaba en `gitops`.
+2. Escribe en `values.yaml` el repositorio, el SHA completo y el digest que publicó `Publish to GHCR`, con la función de `prepare-helm-preview.py`.
+3. Registra `deploy/promotion.json` con el modo, la imagen, la marca de agua (`high_water_mark`), el run, el intento, la URL y los artefactos de evidencia `quality-<sha>` y `trivy-image-<sha>`.
+4. Hace el commit `chore(gitops): promueve sensor-service <sha7> a dev` con los trailers `Source-Commit`, `Image-Digest`, `Run` y `Evidence`, a nombre de `github-actions[bot]`.
+
+**Controles antes del commit:**
+
+- **Entradas.** Repositorio igual a `ghcr.io/<owner>/<repo>` en minúsculas, SHA de 40 caracteres hexadecimales, digest `sha256:` de 64 caracteres e identificadores numéricos.
+- **Imagen publicada.** `docker buildx imagetools inspect repo@digest` debe existir, y su etiqueta `org.opencontainers.image.revision` debe ser el commit.
+- **Orden.** El commit debe descender de la última promoción, verificado con `git merge-base --is-ancestor` sobre el historial de `main`. Una ejecución antigua o retrasada se omite sin error. Un commit divergente o desconocido hace fallar el job.
+- **Idempotencia.** Si `gitops` ya tiene ese commit con ese digest, no hace nada. Si tiene ese commit con otro digest, falla.
+- **Pausa.** Si `deploy/promotion.json` tiene `"paused": true`, no escribe.
+- **Chart.** `helm lint` y `helm template` deben pasar, y el render debe contener `repo@digest`.
+- **Rutas.** Solo cambian `helm/sensor-service/`, `.gitattributes` y `deploy/promotion.json`. Cualquier otro archivo hace fallar el job.
+- **Push.** `git push origin HEAD:refs/heads/gitops` sin `--force`. Si `gitops` cambió mientras tanto, descarta su trabajo, toma el estado nuevo y lo reintenta hasta 3 veces, manteniendo el historial lineal.
+
+**Permisos y bucles.** El workflow conserva `contents: read` global. Solo este job tiene `contents: write`, mediante el `GITHUB_TOKEN`, sin PAT. La protección de `gitops` (sin force push, sin eliminación, historial lineal) admite el push. Los pushes del `GITHUB_TOKEN` no disparan workflows, y ningún workflow escucha `gitops`. La concurrencia `gitops-promotion` serializa las promociones.
+
+**Recuperación.** Si la imagen se publicó pero el commit en `gitops` falló, no se vuelve a publicar: la etiqueta existente no se sobrescribe y `Publish` fallaría. Se usa **Re-run failed jobs** sobre el mismo run, que reutiliza el repositorio y el digest de `Publish`. Como la promoción es idempotente, repetirla no duplica commits.
+
+## Rollback, pausa y reanudación
+
+Un rollback es un commit en `gitops`. ArgoCD lo aplica igual que cualquier otro cambio.
+
+1. **Suspender y revertir en Git.** En un clon de `gitops`, `git revert --no-edit <commit de promoción>` restaura el chart, la imagen y el estado anteriores. Después se edita `deploy/promotion.json` con `"paused": true`, `"mode": "rollback"` y un `"reason"`, y se hace commit y `git push origin gitops`, sin force. Mientras esté en pausa, el job termina en verde con la nota *Promociones suspendidas*. Para detener además el job por completo: `gh variable set GITOPS_ENABLED --body false`.
+2. **Verificar.** ArgoCD sincroniza la revisión del rollback en el siguiente ciclo de consulta (hasta unos 3 minutos). `/api/version` debe devolver el commit anterior, y el digest ejecutado debe coincidir.
+3. **Reanudar.** Commit en `gitops` con `"paused": false` y, si se había cambiado, `gh variable set GITOPS_ENABLED --body true`. Para volver a la versión deseada sin un commit nuevo, basta con volver a ejecutar el job **Promote to GitOps** del run correspondiente: `gh run rerun <run-id> --job <job-id>`. El job promueve de nuevo esa imagen, porque desciende de la marca de agua restaurada. El siguiente commit aprobado en `main` también reanuda el flujo.
+
+## Recursos de ArgoCD
+
+El manifiesto oficial no define requests ni limits.
+
+| Componente | Memoria medida (2026-12-08) |
+| --- | --- |
+| application-controller | 65 MiB |
+| server | 25 MiB |
+| repo-server | 25 MiB |
+| applicationset-controller | 21 MiB |
+| notifications-controller | 19 MiB |
+| dex | 19 MiB |
+| redis | 6 MiB |
+
+En total son unos 180 MiB, con CPU por debajo del 1 % en reposo. Se decidió **no aplicar límites todavía**:
+
+- Las cifras corresponden al reposo, con una sola Application.
+- El repo-server y el controller tienen picos al renderizar charts.
+- Un límite de memoria mal calibrado provocaría OOM y reinicios.
+- Modificar el manifiesto exigiría un overlay versionado y una nueva verificación.
+
+La propuesta, para cuando haya métricas de Metrics Server o Prometheus, es fijar requests cercanos al consumo medido y límites de memoria de al menos 4 veces el pico observado, mediante un overlay de Kustomize sobre el manifiesto verificado.
 
 ## Comandos de verificación
 
