@@ -25,7 +25,7 @@ Trece vistas interactivas de `sensor-service` generadas con [Archify](https://gi
 | Naranja | Propuesto | Ampliación prevista; no está instalada |
 | Gris | Pendiente | Requisito o decisión sin completar |
 
-Archify colorea por tipo de componente. El proyecto asigna a cada color un estado y lo rotula en la leyenda y en cada elemento ([ADR-014](../adr/ADR-014.md)). Prometheus, Grafana, Metrics Server, HPA, k6 y ngrok figuran como propuestos. La autenticación previa a ngrok y el portal de GitHub Pages figuran como pendientes.
+Archify colorea por tipo de componente. El proyecto asigna a cada color un estado y lo rotula en la leyenda y en cada elemento ([ADR-014](../adr/ADR-014.md)). Prometheus, Grafana, Metrics Server, HPA, k6 y ngrok figuran como propuestos. La autenticación previa a ngrok sigue pendiente. La instantánea de los diagramas conserva el estado pendiente de Pages que tenía al generarse. El estado actual del portal está en [ADR-020](../adr/ADR-020.md).
 
 ## Catálogo
 
