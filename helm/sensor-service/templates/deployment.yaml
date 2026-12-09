@@ -2,15 +2,29 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
 spec:
   replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ .Values.rollingUpdate.maxSurge }}
+      maxUnavailable: {{ .Values.rollingUpdate.maxUnavailable }}
   selector:
     matchLabels: {app: {{ .Release.Name }}}
   template:
     metadata:
       labels: {app: {{ .Release.Name }}}
+      annotations:
+        # Reinicia los Pods cuando cambia la configuración no sensible.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: app
           {{- if .Values.image.digest }}
@@ -21,27 +35,42 @@ spec:
           ports:
             - {name: http, containerPort: 8080}
             - {name: management, containerPort: 8081}
+          envFrom:
+            - configMapRef: {name: {{ .Release.Name }}-config}
           env:
-            - {name: DB_URL, value: "jdbc:postgresql://{{ .Release.Name }}-db:5432/sensors"}
-            - {name: DB_USER, value: sensors}
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: password}
+            # El esquema lo crea PostgreSQL al inicializar el volumen (ConfigMap db-init).
             - {name: SPRING_SQL_INIT_MODE, value: "never"}
+          # startupProbe da hasta 150 s al arranque; luego readiness saca el Pod del Service
+          # si la base no responde y liveness lo reinicia si la JVM deja de responder.
+          # timeoutSeconds 3: con límite de 0,5 CPU, Actuator superó 1 s (el valor por defecto)
+          # durante el arranque y al reiniciar PostgreSQL.
           startupProbe:
             httpGet: {path: /actuator/health/liveness, port: management}
             periodSeconds: 5
+            timeoutSeconds: 3
             failureThreshold: 30
           readinessProbe:
             httpGet: {path: /actuator/health/readiness, port: management}
             periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
           livenessProbe:
             httpGet: {path: /actuator/health/liveness, port: management}
             periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
-            runAsNonRoot: true
-            runAsUser: 10001
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
+          volumeMounts:
+            # Única ruta escribible: el directorio temporal de la JVM y de Tomcat.
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}

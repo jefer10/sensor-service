@@ -1,3 +1,8 @@
+# Ambiente dev en Kubernetes local (Docker Desktop, namespace dev).
+# Acceso solo desde el equipo: kubectl port-forward --address 127.0.0.1 svc/sensor-service 8090:8080
 replicaCount: 1
 service:
-  type: LoadBalancer
+  type: ClusterIP
+postgres:
+  storage: 1Gi
+  storageClassName: hostpath

@@ -1,3 +1,6 @@
+# Configuración propuesta para un ambiente prod simulado. No está desplegada y no es un
+# ambiente productivo de alta disponibilidad: el clúster local tiene un nodo y PostgreSQL
+# una sola réplica, sin backup automático.
 replicaCount: 2
 service:
   type: ClusterIP

@@ -1,15 +1,37 @@
+# Valores por defecto del chart. Los overrides de cada ambiente están en values-dev.yaml
+# y values-prod.yaml.
 replicaCount: 1
+
+# Imagen aprobada por CI (ADR-019). Se despliega por digest inmutable y la etiqueta es el SHA
+# del commit. El job "Prepare Helm patch" reescribe estas tres claves: conservar su formato.
 image:
-  repository: ghcr.io/replace-owner/sensor-service
-  tag: bootstrap
-  digest: ""
+  repository: ghcr.io/jefer10/sensor-service
+  tag: 59eed72eb3b722c421bdda5ab8620f10e1a3461b
+  digest: sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41
+
+# Solo el puerto HTTP de la API se publica en el Service. Actuator (8081) queda interno al Pod
+# y lo consumen las probes del kubelet.
 service:
   type: ClusterIP
   port: 8080
+
+# Con maxUnavailable 0 la réplica anterior sigue atendiendo hasta que la nueva está Ready.
+rollingUpdate:
+  maxSurge: 1
+  maxUnavailable: 0
+
 resources:
   requests: {cpu: 100m, memory: 256Mi}
   limits: {cpu: 500m, memory: 512Mi}
+
 postgres:
-  image: postgres:16
+  # PostgreSQL 16.16, el mismo digest de las pruebas de integración y de la prueba funcional de CI.
+  image: postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
   storage: 1Gi
+  # Vacío: usa la StorageClass predeterminada del clúster.
+  storageClassName: ""
+  # Secret creado fuera de Git con la clave "password" (ver docs/kubernetes.md).
   existingSecret: sensor-db
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}

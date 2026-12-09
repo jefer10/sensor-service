@@ -13,4 +13,5 @@ nav:
   - Inicio: index.md
   - Arquitectura: architecture/index.md
   - Decisiones ADR: adr/index.md
+  - Kubernetes local: kubernetes.md
   - Evaluación: evaluation.md

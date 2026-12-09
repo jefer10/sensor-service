@@ -24,6 +24,9 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - *Build Once* ([ADR-019](docs/adr/ADR-019.md)): `Dockerfile.ci` empaqueta el JAR que `mvn verify` probó, transferido como artefacto y verificado por SHA-256 en `Validate`, en el build y en la publicación.
 - Prueba funcional de la imagen en CI contra un PostgreSQL efímero: usuario no root, readiness, `/api/version` con el SHA del commit, regla de alerta de 40 y 40,1 °C, historial y OpenAPI.
 - Job `Dev image build`: construye y prueba el `Dockerfile` de desarrollo solo cuando cambian `Dockerfile`, `.dockerignore` o `pom.xml`, sin condicionar la publicación.
+- Despliegue en Kubernetes local (Docker Desktop, namespace `dev`) con Helm, validado con la imagen aprobada por digest, pruebas funcionales y persistencia tras recrear los Pods de la API y de PostgreSQL.
+- ConfigMap `sensor-service-config` para `DB_URL` y `DB_USER`, con reinicio de los Pods cuando cambia.
+- Guía [Kubernetes local](docs/kubernetes.md) con el Secret, la instalación, el acceso por `port-forward`, el backup y la restauración de PostgreSQL y el traspaso de Helm CLI a ArgoCD.
 
 ### Changed
 
@@ -32,6 +35,9 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Las instrucciones de trabajo de `AGENTS.md` se versionan después de retirar datos personales y detalles locales innecesarios. El estado de cada fase se registra en `PROGRESS.md`.
 - Maven verifica un mínimo de 80 % de cobertura global de instrucciones, además del umbral de dominio existente.
 - GitHub Actions prepara para revisión un parche de valores Helm con el digest verificado de GHCR. Se difiere la actualización automática de la rama GitOps a la fase de despliegue.
+- El chart despliega `ghcr.io/jefer10/sensor-service` por digest (`59eed72`, `sha256:f09021d0…`) y PostgreSQL 16.16 por digest. Dev usa `ClusterIP` con acceso local en `127.0.0.1:8090` en lugar de `LoadBalancer` en 8080, que chocaba con Compose.
+- `RollingUpdate` con `maxSurge: 1` y `maxUnavailable: 0`. `PGDATA` en un subdirectorio del volumen. `values-prod.yaml` se documenta como configuración propuesta, sin desplegar.
+- La Application de ArgoCD apunta a la URL real del repositorio. Todavía no se aplica.
 
 ### Deprecated
 
@@ -39,6 +45,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 
 ### Fixed
 
+- Fallos transitorios de las probes de la API: con 0,5 CPU, Actuator superaba el timeout por defecto de 1 s. El timeout pasa a 3 s.
 - SHA de `actions/configure-pages` v6.0.0 truncado e inexistente en el workflow de Pages.
 - Objetivo de compilación Java 17, compatible con el Dockerfile y el JDK 21 de desarrollo.
 - Normalización de `recordedAt` a microsegundos para conservar el mismo instante al consultar el registro en PostgreSQL.
@@ -51,6 +58,8 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Los scripts de CI ya no abren rutas recibidas por argumento: el parche Helm usa la ruta constante del chart y el resumen de Trivy solo acepta nombres de una lista cerrada (SonarQube `pythonsecurity:S8707`).
 - La descarga de Trivy solo acepta HTTPS, también en las redirecciones (`shell:S6506`).
 - Las dependencias Python de CI y del portal se instalan solo como wheels desde lockfiles con hashes (`githubactions:S8541` y `S8544`).
+- Pods de la API y de PostgreSQL sin root (UID 10001 y 10002), sin escalada de privilegios, sin capacidades, con seccomp `RuntimeDefault` y raíz de solo lectura. Trivy pasa de 20 a 1 hallazgos de configuración en el render de dev; queda `KSV-0125` (registro GHCR), aceptado.
+- El StatefulSet retiene su PVC al eliminarse o reducirse. Actuator y PostgreSQL no se publican fuera del clúster, y la contraseña de la base se crea en un Secret fuera de Git sin pasar por argumentos ni salida.
 - La prueba funcional de la imagen usa URL constantes en la dirección loopback `127.0.0.1` (puertos 18080 y 18081), que la regla `python:S5332` exime. Ningún argumento de línea de comandos llega a las peticiones (`pythonsecurity:S8703`). El tráfico no sale del runner.
 
 [keep-a-changelog]: https://keepachangelog.com/es-ES/1.1.0/
