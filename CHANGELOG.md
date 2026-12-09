@@ -27,6 +27,8 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - Despliegue en Kubernetes local (Docker Desktop, namespace `dev`) con Helm, validado con la imagen aprobada por digest, pruebas funcionales y persistencia tras recrear los Pods de la API y de PostgreSQL.
 - ConfigMap `sensor-service-config` para `DB_URL` y `DB_USER`, con reinicio de los Pods cuando cambia.
 - ArgoCD v3.6.4 en el namespace `argocd`, instalado desde el manifiesto oficial fijado y verificado por SHA-256. AppProject `sensor-service` restringido a un repositorio, al namespace `dev` y a cuatro tipos de recursos. Application `sensor-service-dev` sobre la rama protegida `gitops`, con sincronización automática y `selfHeal`, sin prune ni borrado en cascada. Guía [ArgoCD y GitOps](docs/argocd.md).
+- Job `Promote to GitOps` y script `promote-gitops.py`. Promueven a la rama `gitops` el chart y la imagen aprobados por CI, con verificación en GHCR, protección contra ejecuciones antiguas, idempotencia, pausa de rollback, rutas autorizadas, reintentos sin force push y evidencia en `deploy/promotion.json`. Incluye 33 pruebas pytest.
+- Sonda de disponibilidad `src/test/k8s/availability-probe.yaml` contra el Service ClusterIP.
 - Guía [Kubernetes local](docs/kubernetes.md) con el Secret, la instalación, el acceso por `port-forward`, el backup y la restauración de PostgreSQL y el traspaso de Helm CLI a ArgoCD.
 
 ### Changed
@@ -62,6 +64,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 - La descarga de Trivy solo acepta HTTPS, también en las redirecciones (`shell:S6506`).
 - Las dependencias Python de CI y del portal se instalan solo como wheels desde lockfiles con hashes (`githubactions:S8541` y `S8544`).
 - Pods de la API y de PostgreSQL sin root (UID 10001 y 10002), sin escalada de privilegios, sin capacidades, con seccomp `RuntimeDefault` y raíz de solo lectura. Trivy pasa de 20 a 1 hallazgos de configuración en el render de dev; queda `KSV-0125` (registro GHCR), aceptado.
+- AppProject `default` de ArgoCD restringido: sin repositorios, destinos ni recursos permitidos.
 - El StatefulSet de PostgreSQL lleva `Prune=false,Delete=false` para ArgoCD. La consola de ArgoCD solo es accesible por `port-forward` en loopback, y su contraseña inicial se reemplaza sin mostrarla.
 - El StatefulSet retiene su PVC al eliminarse o reducirse. Actuator y PostgreSQL no se publican fuera del clúster, y la contraseña de la base se crea en un Secret fuera de Git sin pasar por argumentos ni salida.
 - La prueba funcional de la imagen usa URL constantes en la dirección loopback `127.0.0.1` (puertos 18080 y 18081), que la regla `python:S5332` exime. Ningún argumento de línea de comandos llega a las peticiones (`pythonsecurity:S8703`). El tráfico no sale del runner.

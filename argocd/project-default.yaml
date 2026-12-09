@@ -1,0 +1,15 @@
+# AppProject default restringido (ADR-006). ArgoCD lo crea con permisos totales: cualquier
+# repositorio, destino y recurso de clúster. Ninguna Application lo usa, así que se deja sin
+# fuentes, destinos ni recursos permitidos. Una Application que lo referencie no podrá
+# sincronizar. sensor-service usa su propio AppProject.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: argocd
+spec:
+  description: Restringido. Usar un AppProject dedicado.
+  sourceRepos: []
+  destinations: []
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist: []
