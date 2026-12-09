@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/REPLACE_OWNER/sensor-service.git
+    repoURL: https://github.com/jefer10/sensor-service.git
     targetRevision: gitops
     path: helm/sensor-service
     helm:
