@@ -52,6 +52,8 @@ if (-not (kubectl get secret sensor-db -n dev --ignore-not-found -o name)) {
 
 ## Validación e instalación
 
+La instalación con Helm CLI corresponde a la Etapa 2. **Desde la adopción por ArgoCD no se vuelve a ejecutar `helm upgrade` sobre `dev`.** Los comandos de validación (`lint`, `template` y `--dry-run`) siguen vigentes.
+
 ```powershell
 $c = 'helm/sensor-service'
 helm lint $c; helm lint $c -f "$c/values-dev.yaml"; helm lint $c -f "$c/values-prod.yaml"
@@ -76,7 +78,11 @@ Swagger: <http://127.0.0.1:8090/swagger-ui/index.html>. `port-forward` se conect
 
 ## Limitación de `kubectl exec` en Docker Desktop
 
-En este clúster, `kubectl exec` falla con `server gave HTTP response to HTTPS client`, por el canal de streaming del runtime de Docker Desktop. `kubectl logs` y `port-forward` sí funcionan. Para comandos puntuales dentro de un contenedor se usa `docker exec` sobre el contenedor que crea Kubernetes, localizado por sus etiquetas:
+En este clúster, `kubectl exec` falla con `server gave HTTP response to HTTPS client`. `kubectl logs` y `port-forward` sí funcionan.
+
+- **Causa.** El kubelet v1.36 usa `cri-dockerd` (`containerRuntimeEndpoint: unix:///var/run/cri-dockerd.sock`). Su servidor de streaming entrega una URL sin esquema (`//[::]:38499/cri/exec/...`), que el kubelet interpreta como HTTPS. Es el defecto [cri-dockerd #569](https://github.com/Mirantis/cri-dockerd/issues/569), corregido en el [PR #576](https://github.com/Mirantis/cri-dockerd/pull/576) (integrado el 2026-09-21). Docker Desktop 4.82.0 todavía lo presenta.
+- **Solución.** Actualizar Docker Desktop a una versión que incluya un `cri-dockerd` corregido, después de revisar sus notas de versión y con autorización. No se desactiva TLS ni la verificación de certificados. Cambiar al modo *kind* (containerd) recrearía el clúster y sus datos, así que se descarta.
+- **Alternativa segura mientras tanto.** Para comandos puntuales dentro de un contenedor se usa `docker exec` sobre el contenedor que crea Kubernetes, localizado por sus etiquetas:
 
 ```powershell
 $db = docker ps --filter "label=io.kubernetes.pod.name=sensor-service-db-0" --filter "label=io.kubernetes.container.name=postgres" --format "{{.ID}}"
@@ -112,10 +118,6 @@ Para restaurar sobre `dev`, con autorización y tras un backup previo, copiar el
 
 ## Traspaso de Helm CLI a ArgoCD (Etapa 3)
 
-El release se instaló con Helm CLI. ArgoCD debe adoptarlo sin recrear recursos y, desde ese momento, ser el único mecanismo que lo gestione.
+**Completado el 2026-12-08.** ArgoCD adoptó el release sin recrear recursos y es el único gestor de `dev`. El procedimiento real y sus evidencias están en la [guía de ArgoCD](argocd.md): backup verificado, instantánea de UID, diff vacío, sincronización manual con `prune: false` y luego `automated` con `selfHeal`.
 
-1. **Mismos parámetros.** La Application usa el namespace `dev`, `releaseName: sensor-service`, la ruta `helm/sensor-service` y `values-dev.yaml`. Así renderiza los mismos nombres y selectores. El selector del Deployment y del StatefulSet es inmutable: si cambiara, Kubernetes rechazaría la actualización.
-2. **Datos protegidos.** El PVC lo crea el StatefulSet y no forma parte del render de Helm: ArgoCD no lo gestiona ni lo poda. El StatefulSet retiene su PVC (`whenDeleted: Retain`). El Secret `sensor-db` está fuera del chart y ArgoCD lo ignora. Antes de la primera sincronización se hace un backup.
-3. **Primera sincronización manual.** La Application se aplica primero sin `syncPolicy.automated`, se revisa el diff en ArgoCD, que debe quedar vacío o mostrar solo etiquetas o anotaciones, y se sincroniza manualmente. Se comprueba que el ReplicaSet, el Pod de PostgreSQL y el UID del PVC no cambian.
-4. **Fin del control de Helm CLI.** ArgoCD aplica los manifiestos con `helm template` y no usa los Secrets de release de Helm. Después del traspaso no se vuelve a ejecutar `helm upgrade` ni `helm uninstall` sobre `dev`. El Secret `sh.helm.release.v1.sensor-service.v1` se conserva como evidencia histórica hasta que se decida retirarlo. Borrarlo no elimina recursos.
-5. **Automatización y prune.** Se habilita `automated` con `selfHeal: true`. `prune: true` se activa con la opción `PruneLast=true`, y los recursos sensibles, como el StatefulSet, llevan la anotación `argocd.argoproj.io/sync-options: Prune=false`. Esto evita que un error en Git borre la base.
+Desde entonces no se ejecutan `helm upgrade` ni `helm uninstall` sobre `dev`. Los cambios llegan por la rama `gitops`.

@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Kubernetes, Helm y ArgoCD. Etapa 1 (Kubernetes local) integrada con el PR #10 (`ace7f50`). **Etapa 2 (despliegue con Helm en `dev`) completada y validada** el 2026-12-08 en la rama `feature/helm-dev-deploy`, pendiente de revisión del PR. La Etapa 3 (ArgoCD) espera la aprobación del usuario.
+- **Fase actual** Kubernetes, Helm y ArgoCD. Etapa 1 integrada con el PR #10 (`ace7f50`) y Etapa 2 con el PR #11 (`1c3a8cb`). **Etapa 3 (ArgoCD) completada y validada** el 2026-12-08 en la rama `feature/argocd-dev`, pendiente de revisión del PR y del cambio de la contraseña de administrador por el usuario. La Etapa 4 (GitOps automatizado) espera aprobación.
 - **Estado general** El usuario validó el cierre de CI, DevSecOps y *Build Once* ([ADR-019](docs/adr/ADR-019.md)), integrado en `main` con el PR #9 (`9f972f0`). Línea base aprobada: [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) sobre `59eed72`, 25 pruebas Java, 70 pruebas Python, PIT aprobado, SonarQube con 99,6 % de cobertura global, 0 vulnerabilidades y seguridad A, Trivy sin hallazgos bloqueantes. Imagen `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
@@ -23,7 +23,7 @@
 | Herramientas auxiliares | COMPLETADO Y VALIDADO | kubectl cliente 1.36.1, Helm 4.3.3, Python 3.13.3, pip 25.0.1, Node.js 24.14.0 y npm 11.9.0. Helm está instalado por WinGet y no figura en el PATH: se invoca con la ruta completa |
 | Helm | COMPLETADO Y VALIDADO | Release `sensor-service` revisión 2 `deployed` en `dev`, con la imagen por digest `f09021d0…` y `/api/version` = `59eed72`. Prod solo se valida por render ([ADR-005](docs/adr/ADR-005.md)) |
 | Kubernetes local | COMPLETADO Y VALIDADO | Docker Desktop kubeadm, 1 nodo `docker-desktop` `Ready`, v1.36.1. Componentes del sistema en `Running`, `/readyz` aprobado y StorageClass `hostpath (default)`. Detalle en la sección *Fase Kubernetes, Helm y ArgoCD* |
-| ArgoCD | IMPLEMENTADO SIN VALIDAR | `argocd/application-dev.yaml` apunta a `https://github.com/jefer10/sensor-service.git`, rama `gitops`. No se ha aplicado. Instalación, traspaso y sincronización pendientes (Etapa 3) |
+| ArgoCD | COMPLETADO Y VALIDADO | v3.6.4 en `argocd`. `sensor-service-dev` en `Synced` y `Healthy` sobre `gitops` `1c3a8cb`, adopción sin recrear recursos y `selfHeal` demostrado ([guía](docs/argocd.md)). Pendientes: cambio de la contraseña inicial y actualización automática de `gitops` (Etapa 4) |
 | GitHub Actions | COMPLETADO Y VALIDADO | [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) de `main`, SHA `59eed72` (PR #8): `Validate`, `Build and scan`, `Publish to GHCR` y `Prepare Helm patch` en `success`, con *Build Once*. `RELEASE_ENABLED=true` |
 | GHCR | COMPLETADO Y VALIDADO | Imagen aprobada: `ghcr.io/jefer10/sensor-service:59eed72eb3b722c421bdda5ab8620f10e1a3461b`, digest `sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`, con la etiqueta del SHA-256 del JAR `56dc79bb…`. Imágenes anteriores: `9bf8082` (`sha256:39b47df9…bdc8278`) y `fcdbbff` (`sha256:3b02a953…491ba2`) |
 | Pruebas Python de CI | COMPLETADO Y VALIDADO | 70 pruebas en Actions y en local, con 100 % de cobertura de `.github/scripts`. XML importado por SonarQube Cloud |
@@ -309,10 +309,94 @@ No se eliminaron el PVC, el StatefulSet ni el namespace, y no se ejecutó `helm 
 - ADR-005, ADR-006 y ADR-009
 - README, CHANGELOG, evaluation, AGENTS, `mkdocs.yml` y PROGRESS
 
+### Etapa 3. ArgoCD y adopción GitOps (2026-12-08): COMPLETADA Y VALIDADA
+
+El usuario integró el PR #11 (`1c3a8cb`) y aprobó la instalación completa de ArgoCD. Rama `feature/argocd-dev`. Evidencias detalladas en la [guía de ArgoCD](docs/argocd.md).
+
+**Rama `gitops`:**
+- Se creó desde `main` (`1c3a8cb`) con la imagen `59eed72` y el digest `sha256:f09021d0…0eb41`.
+- La protección se aplicó con `gh api -X PUT .../branches/gitops/protection`: `allow_force_pushes=false`, `allow_deletions=false`, `required_linear_history=true` y `enforce_admins=true`. No exige PR.
+- `ci.yml` y `pages.yml` solo reaccionan a `main`, así que un push a `gitops` no dispara workflows.
+
+**Instalación:**
+
+| Aspecto | Valor |
+| --- | --- |
+| Versión | ArgoCD v3.6.4, elegida tras consultar la tabla oficial de versiones probadas (3.6 con Kubernetes v1.34–v1.37) y los avisos de seguridad de `argoproj/argo-cd` |
+| Manifiesto | Descargado por HTTPS, SHA-256 `e26d1a14…f88d` verificado antes de aplicarlo |
+| Aplicación | `kubectl apply -n argocd --server-side --force-conflicts`: 60 objetos |
+| Pods | 7 Running en 80 s, sin reinicios |
+| Imágenes | Registradas por digest en la guía |
+| Services | Todos `ClusterIP` |
+| Seguimiento | Por anotación, el valor por defecto |
+
+**Memoria:**
+
+| Momento | VM disponible | Windows libre | `vmmemWSL` |
+| --- | --- | --- | --- |
+| Antes de instalar | 4.962 MB | 1,5 GB | 1.617 MB |
+| Después de instalar | 4.575 MB | 0,5 GB | 3.235 MB |
+
+ArgoCD usa unos 162 MiB en reposo. Compose siguió detenido.
+
+**AppProject y Application:**
+- AppProject `sensor-service`: un repositorio, destino `dev`, sin recursos de clúster y solo Deployment, StatefulSet, Service y ConfigMap.
+- Application primero sin `automated` (`bd102e6`) y después con `automated`, `selfHeal: true` y `prune: false` (`b8feca5`). Opciones `PruneLast` y `FailOnSharedResource`. Sin finalizer.
+
+**Adopción:**
+
+1. **Backup.** `pg_dump` en `%USERPROFILE%\backups\sensor-service\`, 2.658 bytes, SHA-256 `81211b48…`. Restaurado en un PostgreSQL efímero sin red: 3 filas idénticas.
+2. **Instantánea previa.** UID de Deployment `dabd91bf…`, StatefulSet `7909adba…`, PVC `df50a29b…`, PV `c1f3ddd8…` y Secret `273f5991…` (solo la clave `password`). Pods `9afc69ed…` y `489e251e…` con 0 reinicios. Digest `f09021d0…`.
+3. **Diff con `kubectl diff`.** El render desde un worktree CRLF cambiaba `checksum/config` (`aa180dc7…` frente a `6e0f0f31…`) y habría provocado un rollout. Con LF, como renderiza ArgoCD, el diff quedó vacío. Se agregó `.gitattributes` (`5f0ca3c`).
+4. **Application sin sincronizar.** Los 6 recursos quedaron `OutOfSync`, porque no tenían anotación de seguimiento.
+5. **Sincronización manual** con `prune: false` y revisión `1c3a8cb`: `Succeeded`, `Synced` y `Healthy` en 5 s. Cada recurso dejó el aviso esperado por la falta de `last-applied-configuration`.
+6. **Instantánea posterior.**
+   - Los UID de todos los recursos y Pods son idénticos y no hubo reinicios.
+   - El Deployment pasó de la generación 2 a la 3, sin un ReplicaSet nuevo.
+   - El StatefulSet siguió en la generación 1.
+   - Las etiquetas y selectores no cambiaron. Se agregó `argocd.argoproj.io/tracking-id`.
+7. **Funcional.** `/api/version` = `59eed72…`, Swagger y OpenAPI responden 200, las 3 mediciones son idénticas a las de la Etapa 2 y el PVC sigue `Bound`.
+
+**selfHeal.** Se ejecutó `kubectl scale --replicas=2` a las 01:18:41 UTC. ArgoCD inició una sincronización automática, el ReplicaSet volvió de 2 a 1 a las 01:18:42 y el estado era `Healthy` a las 01:18:43. El Pod adicional `sensor-service-6bd8fb6bd9-v6tt9` se creó y se terminó antes de estar Ready. El Pod original no se reinició.
+
+**Cambios del chart en la rama, todavía no promovidos a `gitops`:**
+- StatefulSet con `Prune=false,Delete=false`.
+- Probes de PostgreSQL con `timeoutSeconds: 3`. Se agregaron porque la readiness falló una vez por el timeout de 1 s durante el `pg_dump`.
+
+Al promoverlos, el cambio de probes reiniciará el Pod de PostgreSQL una vez. Los datos quedan en el PVC.
+
+**`kubectl exec`.** Causa identificada sin hacer cambios: el kubelet v1.36 con `cri-dockerd` recibe una URL de streaming sin esquema. Es el defecto [cri-dockerd #569](https://github.com/Mirantis/cri-dockerd/issues/569), corregido en el PR #576. Docker Desktop 4.82.0 todavía lo presenta. Se mantiene `docker exec` como alternativa. Actualizar Docker Desktop requiere autorización.
+
+**Validaciones:**
+- `helm lint` dev y prod.
+- `kubectl apply --dry-run=server`.
+- Trivy `config` sobre `argocd/` sin hallazgos.
+- pytest con 70 pruebas.
+- `mkdocs build --strict`.
+
+**Pendientes y deuda:**
+- El usuario debe cambiar la contraseña de `admin` y, después de verificarla, eliminar `argocd-initial-admin-secret`.
+- ArgoCD no tiene requests ni limits.
+- El proyecto `default` sigue sin restricciones.
+- `prune` sigue desactivado.
+- La medición continua de disponibilidad durante el rollout queda para la Etapa 4.
+- **Hallazgos no bloqueantes de Trivy:**
+  - Imagen: 148 de gravedad media o baja.
+  - `DS-0026`: el Dockerfile no define `HEALTHCHECK`; lo cubren las probes de Kubernetes.
+  - `KSV-0125` (MEDIUM): la política de Trivy no reconoce `ghcr.io` como registro confiable. Se acepta porque es el registro donde CI publica las imágenes aprobadas.
+
+**Commits:**
+
+| Commit | Contenido |
+| --- | --- |
+| `bd102e6` | `feat(argocd)`: AppProject y Application manual |
+| `5f0ca3c` | `fix(helm)`: protecciones, probes y `.gitattributes` |
+| `b8feca5` | `feat(argocd)`: `automated` y `selfHeal` |
+| Documentación | Commit de esta sección |
+
 ## Orden restante
 
-1. Etapa 3: instalar ArgoCD fijado en el namespace `argocd`, adoptar el release de `dev` con sincronización manual inicial y luego automática. Procedimiento en la [guía](docs/kubernetes.md#traspaso-de-helm-cli-a-argocd-etapa-3).
-2. Etapa 4: GitOps automatizado desde CI hacia la rama `gitops`, despliegue verificado por `/api/version` y digest, y rollback.
+1. Etapa 4: GitOps automatizado desde CI hacia la rama `gitops`, despliegue verificado por `/api/version` y digest, y rollback.
 3. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
 
@@ -332,6 +416,7 @@ Invoke-RestMethod "https://sonarcloud.io/api/qualitygates/project_status?project
 Invoke-RestMethod "https://sonarcloud.io/api/issues/search?componentKeys=jefer10_sensor-service&types=VULNERABILITY&resolved=false"
 kubectl config current-context
 kubectl get pods,svc,pvc -n dev
+kubectl get application sensor-service-dev -n argocd -o jsonpath='{.status.sync.status} {.status.health.status} {.status.sync.revision}'
 kubectl port-forward --address 127.0.0.1 -n dev svc/sensor-service 8090:8080
 Invoke-RestMethod http://127.0.0.1:8090/api/version
 docker compose ps

@@ -7,7 +7,7 @@ Cada ADR indica el estado de su decisión y las comprobaciones pendientes cuando
 - [ADR-003: Docker](ADR-003.md)
 - [ADR-004: Kubernetes local con Docker Desktop](ADR-004.md)
 - [ADR-005: Helm, chart común con overrides por ambiente e imagen por digest](ADR-005.md)
-- [ADR-006: ArgoCD y GitOps](ADR-006.md)
+- [ADR-006: ArgoCD y GitOps con la rama `gitops`](ADR-006.md)
 - [ADR-007: GitHub-hosted Runner](ADR-007.md)
 - [ADR-008: SonarQube Cloud](ADR-008.md)
 - [ADR-009: PostgreSQL en StatefulSet con PVC](ADR-009.md)
