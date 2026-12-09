@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "paused": true,
+  "mode": "rollback",
+  "reason": "Demostración de rollback de la Etapa 4: dev vuelve a 59eed72 y se suspenden las promociones",
+  "image": {
+    "repository": "ghcr.io/jefer10/sensor-service",
+    "commit": "59eed72eb3b722c421bdda5ab8620f10e1a3461b",
+    "digest": "sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41"
+  },
+  "high_water_mark": "59eed72eb3b722c421bdda5ab8620f10e1a3461b",
+  "reverted": {
+    "gitops_commit": "87b428e902b62691163797e4320b2fa8820c796d",
+    "commit": "65e0f5e84ef0c2ed588dac252d74cf45208de221"
+  },
+  "updated_at": "2026-12-09T03:40:11+00:00"
+}
