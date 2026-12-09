@@ -1,6 +1,13 @@
+server:
+  # Valor por defecto de Spring Boot 4, explícito: al recibir SIGTERM deja de aceptar
+  # conexiones nuevas y termina las solicitudes en curso.
+  shutdown: graceful
 spring:
   application:
     name: sensor-service
+  lifecycle:
+    # Plazo del cierre ordenado. En Kubernetes lo fija el chart (shutdown.springTimeoutSeconds).
+    timeout-per-shutdown-phase: 20s
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/sensors}
     username: ${DB_USER:sensors}

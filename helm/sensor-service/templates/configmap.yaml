@@ -7,3 +7,5 @@ metadata:
 data:
   DB_URL: "jdbc:postgresql://{{ .Release.Name }}-db:5432/sensors"
   DB_USER: sensors
+  # Plazo del cierre ordenado de Spring Boot (server.shutdown=graceful).
+  SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: {{ printf "%ds" (int .Values.shutdown.springTimeoutSeconds) | quote }}
