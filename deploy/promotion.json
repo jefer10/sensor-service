@@ -1,26 +1,21 @@
 {
   "schema": 1,
   "paused": false,
-  "mode": "resumed",
+  "mode": "promotion",
   "image": {
     "repository": "ghcr.io/jefer10/sensor-service",
-    "commit": "a6916f87a152f8d8ed75f2fed26af5d2d853fb5a",
-    "digest": "sha256:f880037b9139e90a527162e4b556df48975c88bd77dbf2095b9e434043cf5a05"
+    "commit": "08969b59e0abfcd0ad07b933cd8035ad2c373442",
+    "digest": "sha256:581b58dd55a25f252865c68d593c982aca4ecb6401e1624d997a4f9c419f8687"
   },
-  "high_water_mark": "a6916f87a152f8d8ed75f2fed26af5d2d853fb5a",
+  "high_water_mark": "08969b59e0abfcd0ad07b933cd8035ad2c373442",
   "evidence": {
-    "run_id": "48225814535",
-    "run_attempt": "1",
-    "run_url": "https://github.com/jefer10/sensor-service/actions/runs/48225814535",
+    "run_id": "48227489846",
+    "run_attempt": "3",
+    "run_url": "https://github.com/jefer10/sensor-service/actions/runs/48227489846",
     "artifacts": [
-      "quality-a6916f87a152f8d8ed75f2fed26af5d2d853fb5a",
-      "trivy-image-a6916f87a152f8d8ed75f2fed26af5d2d853fb5a"
+      "quality-08969b59e0abfcd0ad07b933cd8035ad2c373442",
+      "trivy-image-08969b59e0abfcd0ad07b933cd8035ad2c373442"
     ]
   },
-  "promoted_at": "2026-12-09T04:09:38+00:00",
-  "reason": "Rollback verificado; se reanudan las promociones",
-  "updated_at": "2026-12-09T04:29:17+00:00",
-  "reverted": {
-    "commit": "08969b59e0abfcd0ad07b933cd8035ad2c373442"
-  }
+  "promoted_at": "2026-12-09T04:29:42+00:00"
 }
