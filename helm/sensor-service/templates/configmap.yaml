@@ -1,0 +1,9 @@
+# Configuración no sensible de la API. La contraseña llega por Secret (secretKeyRef).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  namespace: {{ .Release.Namespace }}
+data:
+  DB_URL: "jdbc:postgresql://{{ .Release.Name }}-db:5432/sensors"
+  DB_USER: sensors

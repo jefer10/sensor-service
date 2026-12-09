@@ -1,17 +1,21 @@
+# Service headless: PostgreSQL solo es accesible dentro del clúster.
 apiVersion: v1
 kind: Service
 metadata:
   name: {{ .Release.Name }}-db
+  namespace: {{ .Release.Namespace }}
 spec:
   clusterIP: None
   selector: {app: {{ .Release.Name }}-db}
   ports:
     - {name: postgres, port: 5432, targetPort: 5432}
 ---
+# Esquema inicial. El entrypoint de PostgreSQL lo ejecuta solo cuando el volumen está vacío.
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ .Release.Name }}-db-init
+  namespace: {{ .Release.Namespace }}
 data:
   schema.sql: |
     {{- .Files.Get "files/schema.sql" | nindent 4 }}
@@ -20,9 +24,15 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: {{ .Release.Name }}-db
+  namespace: {{ .Release.Namespace }}
 spec:
   serviceName: {{ .Release.Name }}-db
   replicas: 1
+  # Conserva el PVC si se elimina o reduce el StatefulSet. La StorageClass hostpath usa
+  # reclaimPolicy Delete: borrar el PVC borra los datos.
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
   selector:
     matchLabels: {app: {{ .Release.Name }}-db}
   template:
@@ -30,6 +40,13 @@ spec:
       labels: {app: {{ .Release.Name }}-db}
     spec:
       automountServiceAccountToken: false
+      # La imagen oficial admite un UID arbitrario si el directorio de datos le pertenece.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        runAsGroup: 10002
+        fsGroup: 10002
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: postgres
           image: {{ .Values.postgres.image | quote }}
@@ -41,23 +58,42 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef: {name: {{ .Values.postgres.existingSecret }}, key: password}
+            # Subdirectorio: initdb exige un directorio vacío y propio.
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
           readinessProbe:
             exec: {command: [pg_isready, -h, 127.0.0.1, -U, sensors, -d, sensors]}
             periodSeconds: 5
+          livenessProbe:
+            exec: {command: [pg_isready, -h, 127.0.0.1, -U, sensors, -d, sensors]}
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
           resources:
-            requests: {cpu: 100m, memory: 128Mi}
-            limits: {cpu: 500m, memory: 512Mi}
+            {{- toYaml .Values.postgres.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
       volumes:
         - name: init
           configMap: {name: {{ .Release.Name }}-db-init}
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
   volumeClaimTemplates:
     - metadata:
         name: data
       spec:
         accessModes: [ReadWriteOnce]
+        {{- with .Values.postgres.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
         resources:
           requests:
             storage: {{ .Values.postgres.storage }}
