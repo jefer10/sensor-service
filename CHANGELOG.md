@@ -6,6 +6,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 
 ### Added
 
+- Analizador `src/test/k8s/analyze-probe.py` del registro de la sonda de disponibilidad, con pruebas pytest. Separa errores HTTP, timeouts y errores de conexión sin reintentos y calcula los percentiles p50, p95 y p99 y las ventanas sin respuesta.
 - Microservicio Spring Boot con API REST para registrar y consultar mediciones de sensores simulados, Swagger/OpenAPI, Actuator y endpoint de versión.
 - Persistencia JDBC en PostgreSQL, esquema inicial y volumen con nombre en Docker Compose.
 - Dockerfile multietapa con ejecución mediante usuario sin privilegios y entorno de desarrollo Docker Compose.

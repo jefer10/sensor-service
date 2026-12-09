@@ -112,7 +112,34 @@ La sonda [`src/test/k8s/availability-probe.yaml`](https://github.com/jefer10/sen
 | Rollback `65e0f5e` → `59eed72` | Ventana completa: 3.080 solicitudes, 99,805 % de éxito | | 1 rechazo y 1 timeout | 2,57 s |
 | Reanudación `59eed72` → `65e0f5e` | | | 3 rechazos y 1 timeout | 3,16 s |
 
-La latencia de la ventana completa fue de 6,8 ms en p50 y 119 ms en p99. La estrategia `maxSurge: 1` y `maxUnavailable: 0` mantiene un Pod listo durante todo el cambio. Aun así, el Pod saliente puede dejar de aceptar conexiones antes de que el Service retire su endpoint, y esto depende del instante. La mitigación propuesta es un `preStop` con la acción `sleep` de unos 5 s. PostgreSQL no se reinició en ninguno de los tres cambios.
+La latencia de la ventana completa fue de 6,8 ms en p50 y 119 ms en p99. La estrategia `maxSurge: 1` y `maxUnavailable: 0` mantiene un Pod listo durante todo el cambio. Aun así, el Pod saliente puede dejar de aceptar conexiones antes de que el Service retire su endpoint, y esto depende del instante. PostgreSQL no se reinició en ninguno de los tres cambios. Estas cifras son la línea base antes de la mejora.
+
+**Con terminación ordenada** (PR #16, el 2026-12-09). El chart añade:
+
+- `preStop` con la acción nativa `sleep` de 5 s.
+- `terminationGracePeriodSeconds` de 40 s.
+- Cierre ordenado de Spring Boot con un plazo de 20 s.
+
+Los tres tiempos se configuran en `shutdown.preStopSleepSeconds`, `shutdown.terminationGracePeriodSeconds` y `shutdown.springTimeoutSeconds`. La plantilla falla si la suma del `sleep` y del cierre de Spring no es menor que el plazo de terminación.
+
+| Actualización | Pod saliente | Solicitudes | Éxito | Errores HTTP | Timeouts | Conexión | p50 / p95 / p99 (ms) | Sin respuesta | Rollout |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| U1 transición `65e0f5e` → `a6916f8` | sin `preStop` | 1.770 | 99,831 % | 0 | 3 | 0 | 7,8 / 80,1 / 111,9 | 6,82 s (ajena al cambio de Pod) | 90 s |
+| U2 promoción `a6916f8` → `08969b5` | con `preStop` | 1.681 | 100 % | 0 | 0 | 0 | 8,8 / 86,8 / 118,5 | 0 s | 105 s |
+| U3 rollback `08969b5` → `a6916f8` | con `preStop` | 414 | 100 % | 0 | 0 | 0 | 9,8 / 84,5 / 111,0 | 0 s | 77 s |
+| U4 reanudación `a6916f8` → `08969b5` | con `preStop` | 529 | 100 % | 0 | 0 | 0 | 9,6 / 88,5 / 119,9 | 0 s | 81 s |
+
+U1 se reporta aparte porque el Pod saliente todavía no tenía `preStop`. Su ventana de 6,82 s fue anterior a la sincronización: coincidió con una falta de recursos en el nodo, con readiness en timeout y un pico de CPU. En U2, U3 y U4 el EndpointSlice marcó el Pod saliente como `terminating` en el mismo segundo de la orden de terminación. Spring empezó a cerrar entre 4,4 y 9,7 s después. La API usó entre 176 y 205 MiB por Pod y PostgreSQL entre 46 y 53 MiB.
+
+Los tiempos son valores iniciales validados en este clúster de un nodo. Se revisarán si cambian la carga, los recursos o el número de réplicas.
+
+## Persistencia, disponibilidad y alta disponibilidad
+
+| Concepto | Qué significa aquí | Evidencia | Límite |
+| --- | --- | --- | --- |
+| **Persistencia** | Los datos sobreviven a la recreación de Pods | PVC y StatefulSet con los mismos UID y las mediciones conservadas tras todos los rollouts y el reinicio de PostgreSQL | Un volumen `hostpath` en un solo nodo no es un backup. Se pierde con el disco o con Docker Desktop |
+| **Disponibilidad durante actualizaciones** | La API sigue respondiendo mientras se reemplaza su Pod | 0 fallos en tres actualizaciones con `preStop` (`maxSurge: 1`, `maxUnavailable: 0`) | No cubre el reinicio de PostgreSQL (9,48 s sin respuesta) ni las pausas de la JVM por falta de recursos |
+| **Alta disponibilidad** | Tolerancia a la caída de un nodo, de la base o de una zona | **No existe** en este entorno | Hay un nodo, una réplica de PostgreSQL y una de la API en `dev`. No se declara ni se garantiza |
 
 ## Backup y restauración de PostgreSQL
 

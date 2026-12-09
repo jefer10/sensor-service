@@ -105,7 +105,6 @@ ADR en `docs/adr/`, renderizados por MkDocs en Pages. Generar los diagramas Arch
 
 ## Pendientes antes de la entrega
 
-- Automatizar desde CI la actualización de la rama `gitops`, demostrar el despliegue automático y el rollback (Etapa 4). Consultar las comprobaciones realizadas en [PROGRESS.md](PROGRESS.md).
 - Definir la estrategia de migraciones para PostgreSQL. El SQL del MVP crea la estructura inicial si no existe.
 - Seguridad de API de demostración y ngrok; no abrir consolas de administración ni métricas.
 - Prometheus/Grafana, HPA con Metrics Server y k6 (ampliaciones opcionales).

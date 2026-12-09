@@ -1,8 +1,8 @@
 # Estado de implementación
 
-- **Última actualización** 2026-12-08 (America/Bogota).
+- **Última actualización** 2026-12-09 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Kubernetes, Helm y ArgoCD. Etapas 1 a 4 integradas (PR #10 a #14). **Etapa 4 validada:** la promoción automática desplegó `65e0f5e` en `dev` 8 min 31 s después del merge, sin fallos en la sonda, y el rollback por Git con pausa y reanudación funcionó. Pendiente: confirmación del cambio de la contraseña de ArgoCD. Siguiente: Archify y GitHub Pages.
+- **Fase actual** Kubernetes, Helm y ArgoCD. Etapas 1 a 4 integradas (PR #10 a #17). **Etapa 4 validada** y **terminación ordenada validada**: 0 solicitudes fallidas en tres actualizaciones entre versiones con `preStop`, incluido un rollback. Antes hubo 2,57 s y 3,16 s sin respuesta. Pendiente: confirmación del cambio de la contraseña de ArgoCD. Siguiente: Archify, MkDocs y GitHub Pages.
 - **Estado general** El usuario validó el cierre de CI, DevSecOps y *Build Once* ([ADR-019](docs/adr/ADR-019.md)), integrado en `main` con el PR #9 (`9f972f0`). Línea base aprobada: [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) sobre `59eed72`, 25 pruebas Java, 70 pruebas Python, PIT aprobado, SonarQube con 99,6 % de cobertura global, 0 vulnerabilidades y seguridad A, Trivy sin hallazgos bloqueantes. Imagen `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
@@ -501,9 +501,73 @@ Cambio identificable: `GET /api/version` responde con `Cache-Control: no-store`,
 
 **Pendiente de esta etapa:** confirmación del usuario del cambio de la contraseña de `admin` de ArgoCD, y después la eliminación de `argocd-initial-admin-secret`.
 
+### Mejora de disponibilidad: terminación ordenada de la API (2026-12-09): VALIDADA
+
+**Problema.** En la Etapa 4, el rollback y la reanudación dejaron la API sin respuesta durante 2,57 s y 3,16 s. El Pod saliente dejaba de aceptar conexiones antes de que el Service retirara su endpoint.
+
+**Cambio (PR #16, `a6916f8`).** En el chart:
+
+- `preStop` con la acción nativa `sleep` de 5 s.
+- `terminationGracePeriodSeconds` de 40 s.
+- Cierre ordenado de Spring Boot explícito, con un plazo de 20 s.
+
+Los tres tiempos se configuran en el bloque `shutdown` de los valores. Se mantienen `maxSurge: 1`, `maxUnavailable: 0` y una réplica en `dev`, y PostgreSQL y el PVC no cambian. Antes del cambio se verificó en Spring Boot 4.0.10 que `server.shutdown=graceful` ya era el valor por defecto, con 30 s por fase.
+
+**Validaciones previas al merge:**
+
+- `helm lint` y `helm template` con los tres conjuntos de valores.
+- Regla de tiempos inconsistentes comprobada.
+- `kubectl apply --dry-run=server` en `dev`.
+- Diff del render: solo cambian el ConfigMap y el Deployment.
+- Trivy sin hallazgos nuevos.
+- `mvn clean verify` aprobado, con 21 pruebas unitarias y 4 de integración.
+
+**Segunda revisión (PR #17, `08969b5`).** El analizador de la sonda quedó versionado en `src/test/k8s/analyze-probe.py`, con 19 pruebas pytest. También se registró en AGENTS.md la regla de aprobación explícita de cada PR. Con este PR se pudo probar entre dos versiones que ya tienen `preStop`.
+
+**Pruebas con la sonda dentro del clúster** (una ventana por actualización, sin reintentos):
+
+| Actualización | Pod saliente | Solicitudes | Éxito | Errores HTTP | Timeouts | Conexión | p50 / p95 / p99 (ms) | Sin respuesta | Rollout |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| U1 transición `65e0f5e` → `a6916f8` | sin `preStop` | 1.770 | 99,831 % | 0 | 3 | 0 | 7,8 / 80,1 / 111,9 | 6,82 s (ajena al cambio de Pod) | 90 s |
+| U2 promoción `a6916f8` → `08969b5` | con `preStop` | 1.681 | 100 % | 0 | 0 | 0 | 8,8 / 86,8 / 118,5 | 0 s | 105 s |
+| U3 rollback `08969b5` → `a6916f8` | con `preStop` | 414 | 100 % | 0 | 0 | 0 | 9,8 / 84,5 / 111,0 | 0 s | 77 s |
+| U4 reanudación `a6916f8` → `08969b5` | con `preStop` | 529 | 100 % | 0 | 0 | 0 | 9,6 / 88,5 / 119,9 | 0 s | 81 s |
+
+**Cómo se ejecutó cada actualización:**
+
+- **U1.** Promoción automática del run [48225814535](https://github.com/jefer10/sensor-service/actions/runs/48225814535). ArgoCD la sincronizó a las 04:13:08 (`initiatedBy: automated`).
+  - El Pod saliente aún no tenía `preStop` y Spring empezó a cerrar 0,1 s después de `Killing`. El cambio de Pod no tuvo fallos, como ya pasó en la primera promoción de la Etapa 4: depende del instante, así que no se toma como evidencia.
+  - La ventana de 6,82 s ocurrió a las 04:10:20, unos 3 minutos *antes* de la sincronización. Coincide con un `Readiness probe failed` por timeout y un pico de CPU del Pod anterior (53 %). La JVM dejó de responder por falta de recursos en el nodo, no por el rollout.
+- **U2.** Merge del PR #17 y run [48227489846](https://github.com/jefer10/sensor-service/actions/runs/48227489846). El job escribió `b210fdf` en `gitops`. Para no esperar el sondeo de unos 3 minutos se pidió a ArgoCD que releyera Git (`argocd.argoproj.io/refresh=normal`). La sincronización siguió siendo automática (`initiatedBy: automated`, 04:22:53). Del merge al Pod listo pasaron 5 min 49 s.
+- **U3.** Rollback con `git revert` (`17ec6bd`) y pausa (`3c5cda1`). Se volvió a ejecutar el job pendiente (intento 2), que terminó con *Promociones suspendidas* sin escribir en `gitops`. Hubo sync automático y el Pod estaba listo 1 min 17 s después del push.
+- **U4.** Reanudación (`0f9406e`) y reejecución del job (intento 3), que escribió `b1f708b`. El Pod estaba listo 2 min 3 s después del push.
+
+**Eventos de terminación.** Con `preStop`, la secuencia fue la misma en U2, U3 y U4:
+
+1. El EndpointSlice marcó el Pod saliente como `ready=false, terminating=true` en el mismo segundo de `Killing`.
+2. El Pod siguió atendiendo durante el `sleep`.
+3. Spring registró *Commencing graceful shutdown* → *Graceful shutdown complete* y cerró el pool de Hikari.
+
+| Actualización | De `Killing` al inicio del cierre de Spring |
+| --- | --- |
+| U1 (sin `preStop`) | 0,1 s |
+| U2 | 9,7 s |
+| U3 | 4,6 s |
+| U4 | 4,4 s |
+
+En U2 el `sleep` tardó más que los 5 s configurados, coherente con la carga del nodo. En todos los casos el Pod saliente terminó en fase `Failed`. Es una observación pendiente de revisar: se registra la fase, no el código de salida.
+
+**Memoria (`docker stats`, máximo por contenedor).** La API usó entre 176 y 205 MiB por Pod, con un límite de 512 MiB, y cerca de 380 MiB entre los dos Pods durante el `maxSurge`. PostgreSQL usó entre 46 y 53 MiB.
+
+**Datos.** El PVC `df50a29b…`, el StatefulSet `7909adba…` y el Pod de PostgreSQL `ce23bb24…` (0 reinicios) conservaron sus UID. Las 4 mediciones se conservaron tras las cuatro actualizaciones.
+
+**Resultado.** Ninguna solicitud falló en las tres actualizaciones entre versiones con `preStop`: 2.624 solicitudes. Antes de la mejora hubo 2,57 s y 3,16 s sin respuesta. Esto es disponibilidad durante actualizaciones controladas en un solo nodo, **no** alta disponibilidad (ver la [guía de Kubernetes](docs/kubernetes.md#persistencia-disponibilidad-y-alta-disponibilidad)).
+
+**Operación.** Cada `port-forward` y cada recolector se cierra por su PID registrado, sin terminar otros procesos `kubectl`.
+
 ## Orden restante
 
-1. Confirmar el cambio de la contraseña de ArgoCD y eliminar `argocd-initial-admin-secret`. Evaluar el `preStop` para cerrar la ventana de 2 a 3 s del rolling update.
+1. Confirmar el cambio de la contraseña de ArgoCD y eliminar `argocd-initial-admin-secret`.
 2. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 3. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
 
