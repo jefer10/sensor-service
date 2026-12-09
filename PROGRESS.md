@@ -2,8 +2,8 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** *Build Once* ([ADR-019](docs/adr/ADR-019.md)): la imagen empaqueta el JAR que `Validate` probó, sin recompilar. Integrada en `main` (PR #6, #7 y #8) y publicada en GHCR por el [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452). Kubernetes y ArgoCD esperan la validación de esta mejora por el usuario.
-- **Estado general** MVP local funcional. SonarQube Cloud con 0 vulnerabilidades, seguridad A y 99,5 % de cobertura global. Imagen `9bf8082` publicada en GHCR tras pasar todos los gates. `RELEASE_ENABLED=true`.
+- **Fase actual** Kubernetes, Helm y ArgoCD. **Etapa 1 (Kubernetes local) completada y validada** el 2026-12-08 ([ADR-004](docs/adr/ADR-004.md)). La Etapa 2, despliegue con Helm en el namespace `dev`, espera la aprobación del usuario.
+- **Estado general** El usuario validó el cierre de CI, DevSecOps y *Build Once* ([ADR-019](docs/adr/ADR-019.md)), integrado en `main` con el PR #9 (`9f972f0`). Línea base aprobada: [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) sobre `59eed72`, 25 pruebas Java, 70 pruebas Python, PIT aprobado, SonarQube con 99,6 % de cobertura global, 0 vulnerabilidades y seguridad A, Trivy sin hallazgos bloqueantes. Imagen `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
 
@@ -15,21 +15,21 @@
 | Git y licencia | COMPLETADO Y VALIDADO | [Repositorio público](https://github.com/jefer10/sensor-service) e Issues habilitados. Primer push con 10 commits, desde `941ff15` hasta `3f6758b`. GitHub reconoce Apache 2.0 y `AGENTS.md` se versiona saneado |
 | Protección de `main` | COMPLETADO Y VALIDADO | Pull requests obligatorios, `Validate` y `Build and scan` requeridos, rama actualizada y conversaciones resueltas. Aplica a administradores. Bloquea force push y eliminación, con cero aprobaciones mínimas para el flujo individual |
 | GitHub Projects | PENDIENTE | GitHub CLI está autenticado. El token actual carece del permiso `project` para crear o vincular un proyecto |
-| Pruebas unitarias y REST | COMPLETADO Y VALIDADO | 21 pruebas aprobadas con Surefire, incluidas 14 con MockMvc. Gates de dominio y cobertura global de JaCoCo aprobados, PIT 3/3 en dominio |
+| Pruebas unitarias y REST | COMPLETADO Y VALIDADO | 21 pruebas aprobadas con Surefire (25 en total con Failsafe en el run 48191451452), incluidas 14 con MockMvc. Gates de dominio y cobertura global de JaCoCo aprobados, PIT 3/3 en dominio |
 | Integración con PostgreSQL | COMPLETADO Y VALIDADO | 4 pruebas con Failsafe y Testcontainers 2.0.5, PostgreSQL 16.16 por digest. Base efímera en loopback, separada de Compose. Se comprobó su eliminación automática |
 | Docker y Docker Compose | COMPLETADO Y VALIDADO | Motor 29.6.1, Compose 5.3.0 y Temurin 17.0.21.1. Configuración, construcción y actualización local de la API verificadas. Puerto `127.0.0.1:8080`. El SHA de `/api/version` coincide con la etiqueta OCI de la imagen |
 | PostgreSQL 16 | COMPLETADO Y VALIDADO | Contenedor `healthy`. Las tres mediciones de `smoke-1716db3709` se recuperaron después de reiniciar la API y la base y se volvieron a consultar durante esta fase. Volumen `sensor-service_sensor_data` |
 | Swagger, REST y Actuator | COMPLETADO Y VALIDADO | Swagger y OpenAPI HTTP 200. En Swagger, POST HTTP 201 y GET de historial y versión HTTP 200. Readiness interna `UP` en 8081 |
-| Herramientas auxiliares | COMPLETADO Y VALIDADO | kubectl cliente 1.36.1, Helm 4.3.3, Python 3.13.3, pip 25.0.1, Node.js 24.14.0 y npm 11.9.0. Helm está instalado por WinGet y esta terminal requirió la ruta completa |
+| Herramientas auxiliares | COMPLETADO Y VALIDADO | kubectl cliente 1.36.1, Helm 4.3.3, Python 3.13.3, pip 25.0.1, Node.js 24.14.0 y npm 11.9.0. Helm está instalado por WinGet y no figura en el PATH: se invoca con la ruta completa |
 | Helm | COMPLETADO Y VALIDADO | `helm lint` pasó para valores por defecto, dev y prod. `helm template` renderizó dev con una réplica de API, prod con dos y PostgreSQL con una. Instalación pendiente |
-| Kubernetes local | PENDIENTE | `kubectl config current-context` devuelve que no hay contexto. Falta habilitar y verificar el clúster |
+| Kubernetes local | COMPLETADO Y VALIDADO | Docker Desktop kubeadm, 1 nodo `docker-desktop` `Ready`, v1.36.1. Componentes del sistema en `Running`, `/readyz` aprobado y StorageClass `hostpath (default)`. Detalle en la sección *Fase Kubernetes, Helm y ArgoCD* |
 | ArgoCD | IMPLEMENTADO SIN VALIDAR | Existe `argocd/application-dev.yaml` para la rama `gitops`, con URL provisional. Instalación y sincronización pendientes |
-| GitHub Actions | COMPLETADO Y VALIDADO | [run 48177693856](https://github.com/jefer10/sensor-service/actions/runs/48177693856) de `main`, SHA `9bf8082` (PR #4): `Validate`, `Build and scan`, `Publish to GHCR` y `Prepare Helm patch` en `success` en el intento 2. El intento 1 falló en `Build and scan` por HTTP 429 de Maven Central. `RELEASE_ENABLED=true` |
-| GHCR | COMPLETADO Y VALIDADO | Última imagen: `ghcr.io/jefer10/sensor-service:9bf8082d269aea5bc66ae1792b8d4b109d2b3658`, digest `sha256:39b47df912b60fde435666fafeca465f780ae5481cf419f117003ac78bdc8278`. El digest del push coincide con el `Docker-Content-Digest` servido de forma anónima (HTTP 200), y el artefacto `gitops-preview` contiene el parche Helm con ese digest. Imagen anterior: `fcdbbff`, `sha256:3b02a953…491ba2` |
-| Pruebas Python de CI | COMPLETADO Y VALIDADO | 51 pruebas en Actions y en local, con 100 % de cobertura de `.github/scripts` (113 sentencias y 54 ramas). XML importado por SonarQube Cloud |
-| Gate global de SonarQube | COMPLETADO Y VALIDADO | Bloqueó la publicación en el run 48174765054 (4 vulnerabilidades, seguridad C) y aprobó en el [run 48177693856](https://github.com/jefer10/sensor-service/actions/runs/48177693856) (análisis `23cfeb19`: 0 vulnerabilidades, seguridad A, cobertura 99,5 %) ([ADR-018](docs/adr/ADR-018.md)) |
+| GitHub Actions | COMPLETADO Y VALIDADO | [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) de `main`, SHA `59eed72` (PR #8): `Validate`, `Build and scan`, `Publish to GHCR` y `Prepare Helm patch` en `success`, con *Build Once*. `RELEASE_ENABLED=true` |
+| GHCR | COMPLETADO Y VALIDADO | Imagen aprobada: `ghcr.io/jefer10/sensor-service:59eed72eb3b722c421bdda5ab8620f10e1a3461b`, digest `sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`, con la etiqueta del SHA-256 del JAR `56dc79bb…`. Imágenes anteriores: `9bf8082` (`sha256:39b47df9…bdc8278`) y `fcdbbff` (`sha256:3b02a953…491ba2`) |
+| Pruebas Python de CI | COMPLETADO Y VALIDADO | 70 pruebas en Actions y en local, con 100 % de cobertura de `.github/scripts`. XML importado por SonarQube Cloud |
+| Gate global de SonarQube | COMPLETADO Y VALIDADO | Bloqueó la publicación en los runs 48174765054, 48188977661 y 48190260666 y aprobó en el [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) (análisis `e39cae87`: 0 vulnerabilidades, seguridad A, cobertura 99,6 %) ([ADR-018](docs/adr/ADR-018.md)) |
 | Trivy | COMPLETADO Y VALIDADO | v0.77.0 verificado por SHA-256 y ejecutado localmente y en Actions. Fuente y Helm renderizado: 81 hallazgos de configuración. Imagen: 148 vulnerabilidades de gravedad media o baja. Cero críticos y cero secretos detectados en ambos reportes. Se conservan todos los hallazgos |
-| SonarQube Cloud | COMPLETADO Y VALIDADO | Análisis `23cfeb19-9028-4eae-a735-7b35f45235ac` sobre `9bf8082`: Quality Gate OK, 0 issues abiertos, los 7 hallazgos cerrados como FIXED, seguridad, fiabilidad y mantenibilidad A, cobertura 99,5 % (137 líneas a cubrir, 1 sin cubrir), duplicación 0 % |
+| SonarQube Cloud | COMPLETADO Y VALIDADO | Análisis `e39cae87-33f1-46a5-aa97-2b1424502615` sobre `59eed72`: Quality Gate OK, cobertura global 99,6 %, 0 vulnerabilidades, seguridad A, duplicación 0 %. Los 7 hallazgos de la fase de calidad figuran como FIXED |
 | MkDocs local | COMPLETADO Y VALIDADO | `mkdocs build --strict` con el lockfile con hashes instalado solo como wheels en un entorno temporal. Incluye los 18 ADR |
 | GitHub Pages | IMPLEMENTADO SIN VALIDAR | Workflow declarado. Publicación y comprobación de la URL pendientes |
 | Archify | PENDIENTE | Se recibieron dos imágenes de referencia, correspondientes al despliegue objetivo y a las capas del microservicio. Falta generar y validar los diagramas interactivos desde el código |
@@ -169,10 +169,34 @@ En el [run 48187591090](https://github.com/jefer10/sensor-service/actions/runs/4
   - `Prepare Helm patch` generó el parche de valores con el digest. `Dev image build` omitió la construcción porque el cambio no tocaba sus entradas.
 - **Lección.** Un script nuevo de CI puede pasar los PR y fallar en el análisis de `main`. Antes de integrar, revisar las reglas de seguridad de Sonar aplicables al código Python nuevo.
 
+## Fase Kubernetes, Helm y ArgoCD
+
+El usuario validó el cierre de *Build Once* (PR #9, `9f972f0`) y aprobó avanzar por etapas, con presentación de resultados antes de cada una.
+
+### Etapa 1. Kubernetes local (2026-12-08): COMPLETADA Y VALIDADA
+
+El usuario habilitó Kubernetes en Docker Desktop: modo **kubeadm**, 1 nodo, v1.36.1 y *Show system containers* desactivado. Docker Desktop reportó 3,52 GB de memoria, 7,17 % de CPU y 7,71 GB de disco. No se creó un segundo clúster ([ADR-004](docs/adr/ADR-004.md)).
+
+| Verificación | Comando | Resultado |
+| --- | --- | --- |
+| 1. Contexto | `kubectl config get-contexts`, `current-context`, `cluster-info` | `docker-desktop`, el único contexto. Plano de control en `https://kubernetes.docker.internal:6443` y CoreDNS activo |
+| 2. Nodo | `kubectl get nodes -o wide` | `docker-desktop` `Ready`, `control-plane`, v1.36.1, IP interna 192.168.65.3, runtime `docker://29.6.1` |
+| 3. Componentes | `kubectl get pods -A`, `kubectl get --raw /readyz` | 9 pods de `kube-system` en `Running` sin reinicios. `readyz check passed`. Solo hubo dos fallos de readiness de CoreDNS durante el arranque, ya resueltos |
+| 4. Almacenamiento | `kubectl get storageclass` | `hostpath (default)`, `docker.io/hostpath`, `Immediate`, reclaim `Delete` |
+| 5. Capacidad | `kubectl describe node docker-desktop` | Asignable: 8 CPU, 6.907.544 Ki y 110 pods. Ya reservado: 850m de CPU (10 %) y 240 Mi de memoria (3 %). Sin taints ni presiones |
+| 6. Compose | `docker compose ps -a`, `docker volume ls` | `sensor-service-app-1` (código 143) y `sensor-service-db-1` (código 0) se detuvieron a las 00:22 UTC por el reinicio de Docker Desktop. Los contenedores y los volúmenes `sensor-service_sensor_data` y `n8n_data` se conservan. No se reiniciaron para ahorrar RAM |
+| 7. Puertos | `netstat -ano` | Solo `127.0.0.1:6443` (API de Kubernetes). 8080, 8081 y 5432 libres con Compose detenido |
+| 8. Helm | `helm version`, `kubectl version` | Helm v4.3.3 (client-go v1.37), compatible con el servidor v1.36.1. kubectl cliente y servidor en v1.36.1 |
+| Namespaces | `kubectl get namespaces` | `default`, `kube-node-lease`, `kube-public` y `kube-system`. Todavía no existen `dev` ni `argocd` |
+
+**Memoria medida con el clúster activo.** En Windows quedan libres 0,6 GB de 13,8 GB. Antes de habilitar Kubernetes quedaban 0,8 GB. `vmmemWSL` pasó de 828 MB a unos 2.994 MB. Dentro de la VM, `free -m` reporta 6.846 MB en total, 1.407 MB usados y 5.261 MB disponibles, sin uso de swap. La medición usó un contenedor temporal `busybox:1.37` con `--rm`. Alcanza para la API, PostgreSQL y luego ArgoCD. El límite está en el host: Chrome, VS Code y ChatGPT suman unos 5,6 GB.
+
+**Riesgos registrados:** `hostpath` usa reclaim `Delete` (borrar el PVC borra los datos); un `LoadBalancer` de Docker Desktop publica en `localhost` y `values-dev.yaml` lo define en el puerto 8080, el mismo de Compose; Helm no figura en el PATH.
+
 ## Orden restante
 
-1. Validación del usuario de *Build Once* en `main` (evidencias en la sección anterior).
-2. En la fase posterior, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps en Kubernetes.
+1. Etapa 2: despliegue con Helm en el namespace `dev`, con la imagen aprobada por digest, y validación de la API y de la persistencia.
+2. Etapa 3: ArgoCD. Etapa 4: GitOps automatizado y rollback.
 3. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
 
