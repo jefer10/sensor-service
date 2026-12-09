@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** *Build Once* ([ADR-019](docs/adr/ADR-019.md)): la imagen empaqueta el JAR que `Validate` probó, sin recompilar. Rama `feature/build-once-jar`, pendiente de revisión del usuario. Kubernetes y ArgoCD esperan la validación de esta mejora.
+- **Fase actual** *Build Once* ([ADR-019](docs/adr/ADR-019.md)): la imagen empaqueta el JAR que `Validate` probó, sin recompilar. Integrada en `main` (PR #6, #7 y #8) y publicada en GHCR por el [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452). Kubernetes y ArgoCD esperan la validación de esta mejora por el usuario.
 - **Estado general** MVP local funcional. SonarQube Cloud con 0 vulnerabilidades, seguridad A y 99,5 % de cobertura global. Imagen `9bf8082` publicada en GHCR tras pasar todos los gates. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
@@ -149,7 +149,7 @@ Rama `feature/build-once-jar`. Implementación del [ADR-019](docs/adr/ADR-019.md
 - `Build and scan` (59 s): checksum verificado contra la salida de Validate y contra el `.sha256`. Contexto de 34,46 MB y `app.jar: OK` dentro del build. Sin acceso a Maven Central.
 - Prueba funcional: `/api/version` devolvió el commit del run (`0210ae2`, el merge del PR), 40,0 °C sin alerta, 40,1 °C con alerta, 2 mediciones en el historial y OpenAPI HTTP 200.
 - Trivy de imagen: 148 hallazgos, 0 bloqueantes. Trivy de código: 82 hallazgos, 0 bloqueantes. El nuevo es `DS-0026` (LOW, sin `HEALTHCHECK`) en `Dockerfile.ci`, igual al existente en `Dockerfile`; Kubernetes usa las probes de readiness y liveness.
-- El SHA-256 del JAR difiere del local (`59678bcb…`) porque el JAR de Maven no es reproducible byte a byte: incluye marcas de tiempo. Dentro del run, el checksum coincidió en Validate, en la descarga, en el build y en la etiqueta de la imagen. Mejora opcional: fijar `project.build.outputTimestamp`.
+- El SHA-256 del JAR difiere del local (`59678bcb…`). El JAR local tiene marcas de tiempo de la compilación y se generó con el JDK 21; en CI el mismo checksum se repitió en este run y en el de `main` (`59eed72`), con el mismo código Java. La reproducibilidad entre entornos queda por confirmar; fijar `project.build.outputTimestamp` es una mejora opcional. Dentro de cada run, el checksum coincidió en Validate, en la descarga, en el build y en la etiqueta de la imagen.
 - `Publish to GHCR` se omite en los PR por diseño. La comprobación de la etiqueta de checksum y el digest se hará en el run de `main`.
 
 **Job condicional `Dev image build` (opción 2 elegida por el usuario):** construye el `Dockerfile` de desarrollo y le aplica `smoke-test-image.sh` solo si cambian `Dockerfile`, `.dockerignore` o `pom.xml` respecto de la base del PR o del push anterior; en `workflow_dispatch`, ramas nuevas o base desconocida siempre construye. Es independiente y no condiciona `Publish to GHCR`. La lógica de detección se probó localmente: PR contra `main` con cambio de `.dockerignore` → `true`; push solo de documentación → `false`; `before` con ceros, ejecución manual y base inexistente → `true`.
@@ -162,11 +162,16 @@ En el [run 48187591090](https://github.com/jefer10/sensor-service/actions/runs/4
 - **Corrección** (rama `fix/sonar-loopback-http`): `loopback_url(port)` construye la URL con `127.0.0.1` literal. No se desactiva la regla ni se marca falso positivo. pytest: 70 pruebas, 100 % de cobertura.
 - **Segundo hallazgo.** Tras integrar el PR #7 (squash `18b4387`), el [run 48190260666](https://github.com/jefer10/sensor-service/actions/runs/48190260666) volvió a fallar, ahora por `new_security_rating` C: `pythonsecurity:S8703` (SSRF). Con el host literal, el análisis de taint siguió `--http-port` desde la línea de comandos hasta `urlopen` sin reconocer el validador `port()`, igual que pasó con S8707 en la fase 1. Tampoco se publicó ninguna imagen.
 - **Corrección definitiva** (rama `fix/sonar-smoke-fixed-ports`): `HTTP_URL` y `MANAGEMENT_URL` son constantes (`127.0.0.1:18080` y `:18081`) y se eliminan los argumentos de puerto y las variables `SMOKE_*_PORT`; el script solo recibe el commit esperado, que nunca forma parte de una URL. pytest: 70 pruebas, 100 % de cobertura. Prueba funcional real local contra `sensor-service:build-once-local` aprobada, con limpieza verificada.
+- **Cierre.** El usuario autorizó integrar las correcciones sin revisión adicional hasta que `main` funcionara. Se integró el PR #8 (squash `59eed72`) y el [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) terminó en verde:
+  - `Validate` (107 s): 21 Surefire + 4 Failsafe sin fallos, PIT aprobado, pytest 70 pruebas con 100 %. Análisis SonarQube `e39cae87-33f1-46a5-aa97-2b1424502615` de la revisión `59eed72`: Quality Gate OK, cobertura global 99,6 %, 0 vulnerabilidades, seguridad A, duplicación 0 %. Trivy de código: 82 hallazgos, 0 bloqueantes.
+  - `Build and scan` (82 s): JAR `sensor-service-0.1.0.jar` con SHA-256 `56dc79bbc5b3c9082f8e26315a4f27ed3ab192c31aec7d023c1b14e5694d5a2f` verificado tras la descarga y dentro del build (`app.jar: OK`). Prueba funcional aprobada con `/api/version` = `59eed72eb3b722c421bdda5ab8620f10e1a3461b`. Trivy de imagen: 148 hallazgos, 0 bloqueantes.
+  - `Publish to GHCR` (23 s): `ghcr.io/jefer10/sensor-service:59eed72eb3b722c421bdda5ab8620f10e1a3461b`, digest `sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`. `docker buildx imagetools inspect` sobre el digest confirma las etiquetas `co.edu.demo.sensor.jar.sha256` = `56dc79bb…`, `org.opencontainers.image.revision` = `59eed72…`, licencia Apache-2.0 y usuario `10001:10001`.
+  - `Prepare Helm patch` generó el parche de valores con el digest. `Dev image build` omitió la construcción porque el cambio no tocaba sus entradas.
 - **Lección.** Un script nuevo de CI puede pasar los PR y fallar en el análisis de `main`. Antes de integrar, revisar las reglas de seguridad de Sonar aplicables al código Python nuevo.
 
 ## Orden restante
 
-1. Revisión del usuario del PR de *Build Once*. Comprobar en Actions el JAR, la prueba funcional, Trivy y, tras integrar en `main`, la publicación con el checksum en GHCR.
+1. Validación del usuario de *Build Once* en `main` (evidencias en la sección anterior).
 2. En la fase posterior, validar el despliegue con Helm, instalar ArgoCD y demostrar GitOps en Kubernetes.
 3. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
