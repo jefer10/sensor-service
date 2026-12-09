@@ -1,0 +1,4 @@
+# El chart se renderiza igual en Windows y en Linux (ArgoCD). La anotación checksum/config
+# depende del texto de las plantillas: con CRLF cambiaría el hash y reiniciaría los Pods.
+helm/** text eol=lf
+argocd/** text eol=lf

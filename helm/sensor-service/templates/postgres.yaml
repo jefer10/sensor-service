@@ -25,6 +25,10 @@ kind: StatefulSet
 metadata:
   name: {{ .Release.Name }}-db
   namespace: {{ .Release.Namespace }}
+  annotations:
+    # ArgoCD nunca poda ni borra la base, aunque desaparezca de Git o se elimine la
+    # Application. Solo cambia metadatos: no reinicia el Pod.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   serviceName: {{ .Release.Name }}-db
   replicas: 1
@@ -63,10 +67,13 @@ spec:
           readinessProbe:
             exec: {command: [pg_isready, -h, 127.0.0.1, -U, sensors, -d, sensors]}
             periodSeconds: 5
+            # 3 s: con el timeout por defecto (1 s) pg_isready falló durante un pg_dump.
+            timeoutSeconds: 3
           livenessProbe:
             exec: {command: [pg_isready, -h, 127.0.0.1, -U, sensors, -d, sensors]}
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 3
             failureThreshold: 6
           resources:
             {{- toYaml .Values.postgres.resources | nindent 12 }}
