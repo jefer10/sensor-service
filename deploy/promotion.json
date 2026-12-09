@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "paused": true,
-  "mode": "rollback",
+  "paused": false,
+  "mode": "resumed",
   "image": {
     "repository": "ghcr.io/jefer10/sensor-service",
     "commit": "a6916f87a152f8d8ed75f2fed26af5d2d853fb5a",
@@ -18,8 +18,8 @@
     ]
   },
   "promoted_at": "2026-12-09T04:09:38+00:00",
-  "reason": "Prueba de disponibilidad: rollback entre versiones con preStop",
-  "updated_at": "2026-12-09T04:26:15+00:00",
+  "reason": "Rollback verificado; se reanudan las promociones",
+  "updated_at": "2026-12-09T04:29:17+00:00",
   "reverted": {
     "commit": "08969b59e0abfcd0ad07b933cd8035ad2c373442"
   }
