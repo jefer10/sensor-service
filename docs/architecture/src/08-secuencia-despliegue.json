@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "8 · Secuencia del despliegue automático (merge → Pod listo)",
+    "output": "target/archify/08-secuencia-despliegue.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "04-arquitectura-solucion.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "emphasis": {
+          "label": "Paso principal"
+        },
+        "return": {
+          "label": "Respuesta"
+        },
+        "security": {
+          "label": "Conexión saliente hacia GitHub"
+        },
+        "default": {
+          "label": "Mensaje"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "dev",
+      "type": "backend",
+      "icon": "person",
+      "label": "Desarrollador",
+      "sublabel": "merge del PR",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "line": 70,
+          "end_line": 72,
+          "label": "Trazabilidad"
+        }
+      ]
+    },
+    {
+      "id": "actions",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "GitHub Actions",
+      "sublabel": "ci.yml en main",
+      "sources": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 1,
+          "end_line": 22,
+          "label": "Push a main"
+        }
+      ]
+    },
+    {
+      "id": "ghcr",
+      "type": "backend",
+      "icon": "database",
+      "label": "GHCR",
+      "sublabel": "registro de imágenes",
+      "sources": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 347,
+          "end_line": 371,
+          "label": "Push y digest"
+        }
+      ]
+    },
+    {
+      "id": "gitops",
+      "type": "backend",
+      "icon": "flag",
+      "label": "Rama gitops",
+      "sublabel": "protegida, sin force push",
+      "sources": [
+        {
+          "path": ".github/scripts/promote-gitops.py",
+          "line": 212,
+          "end_line": 234,
+          "label": "Push con reintento"
+        }
+      ]
+    },
+    {
+      "id": "argocd",
+      "type": "backend",
+      "icon": "backend",
+      "label": "ArgoCD",
+      "sublabel": "PC del estudiante",
+      "sources": [
+        {
+          "path": "argocd/application-dev.yaml",
+          "line": 12,
+          "end_line": 28,
+          "label": "Sync automático"
+        }
+      ]
+    },
+    {
+      "id": "k8s",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "Kubernetes dev",
+      "sublabel": "Deployment sensor-service",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/deployment.yaml",
+          "line": 10,
+          "end_line": 16,
+          "label": "RollingUpdate"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 262,
+      "label": "CI y publicación"
+    },
+    {
+      "from": 272,
+      "to": 352,
+      "label": "Promoción GitOps"
+    },
+    {
+      "from": 362,
+      "to": 548,
+      "label": "Reconciliación y verificación"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "dev",
+      "to": "actions",
+      "y": 170,
+      "label": "merge en main dispara CI",
+      "variant": "emphasis",
+      "note": "Validate y Build and scan aplican todos los gates"
+    },
+    {
+      "id": "m2",
+      "from": "actions",
+      "to": "ghcr",
+      "y": 222,
+      "label": "push tag SHA",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m3",
+      "from": "ghcr",
+      "to": "actions",
+      "y": 250,
+      "label": "digest sha256",
+      "variant": "return"
+    },
+    {
+      "id": "m4",
+      "from": "actions",
+      "to": "gitops",
+      "y": 290,
+      "label": "commit de promoción",
+      "variant": "emphasis",
+      "note": "GITHUB_TOKEN con contents: write solo en este job"
+    },
+    {
+      "id": "m5",
+      "from": "argocd",
+      "to": "gitops",
+      "y": 380,
+      "label": "consulta saliente (~3 min)",
+      "variant": "security"
+    },
+    {
+      "id": "m6",
+      "from": "gitops",
+      "to": "argocd",
+      "y": 408,
+      "label": "revisión nueva",
+      "variant": "return"
+    },
+    {
+      "id": "m7",
+      "from": "argocd",
+      "to": "k8s",
+      "y": 436,
+      "label": "sync automático",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m8",
+      "from": "k8s",
+      "to": "ghcr",
+      "y": 464,
+      "label": "pull repo@digest"
+    },
+    {
+      "id": "m9",
+      "from": "k8s",
+      "to": "argocd",
+      "y": 492,
+      "label": "Synced y Healthy",
+      "variant": "return"
+    },
+    {
+      "id": "m10",
+      "from": "dev",
+      "to": "k8s",
+      "y": 520,
+      "label": "GET /api/version (port-forward)",
+      "variant": "default",
+      "note": "Responde el SHA del commit desplegado"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "actions",
+      "from": 165,
+      "to": 300,
+      "type": "backend"
+    },
+    {
+      "participant": "argocd",
+      "from": 375,
+      "to": 500,
+      "type": "backend"
+    },
+    {
+      "participant": "k8s",
+      "from": 431,
+      "to": 525,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Evidencia de la Etapa 4",
+      "items": [
+        "Commit 65e0f5e: del merge al Pod listo en 8 min 31 s",
+        "Sync con initiatedBy: automated y 0 fallos en la sonda",
+        "Run 48221387259 escribió 87b428e en gitops"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Sin acceso de CI al clúster",
+      "items": [
+        "Ninguna flecha va de GitHub Actions a Kubernetes",
+        "ArgoCD inicia la conexión hacia GitHub",
+        "Si el PC está apagado, CI avanza y la sincronización queda pendiente"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Convención de estado",
+      "items": [
+        "Todos los participantes y pasos están validados (verde)"
+      ]
+    }
+  ]
+}

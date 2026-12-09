@@ -1,0 +1,3 @@
+# Los artefactos de Archify se conservan byte a byte: su SHA-256 está registrado en src/validation.json.
+* -text
+*.png binary

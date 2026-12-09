@@ -15,7 +15,7 @@ Cada ADR indica el estado de su decisión y las comprobaciones pendientes cuando
 - [ADR-011: Trivy](ADR-011.md)
 - [ADR-012: Observabilidad](ADR-012.md)
 - [ADR-013: ngrok](ADR-013.md)
-- [ADR-014: Archify](ADR-014.md)
+- [ADR-014: Archify para los diagramas interactivos de arquitectura](ADR-014.md)
 - [ADR-015: Repositorio público y Pages](ADR-015.md)
 - [ADR-016: Trazabilidad SHA](ADR-016.md)
 - [ADR-017: Licencia Apache 2.0](ADR-017.md)

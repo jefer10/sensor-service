@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "7 · Build Once y promoción GitOps — cadena de artefactos",
+    "output": "target/archify/07-build-once-gitops.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "04-arquitectura-solucion.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "emphasis": { "label": "Artefacto verificado" },
+        "security": { "label": "Verificación de integridad" },
+        "default": { "label": "Lectura o metadatos" }
+      }
+    }
+  },
+  "stages": [
+    { "label": "Validate" },
+    { "label": "Build and scan" },
+    { "label": "GHCR" },
+    { "label": "Rama gitops" },
+    { "label": "Kubernetes dev" }
+  ],
+  "nodes": [
+    {
+      "id": "commit", "stage": 0, "type": "backend", "icon": "start",
+      "label": "Commit en main", "sublabel": "SHA de 40 caracteres", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/workflows/ci.yml", "line": 45, "end_line": 56, "label": "Checkout y verify" }]
+    },
+    {
+      "id": "jar", "stage": 0, "type": "backend", "icon": "database",
+      "label": "JAR probado", "sublabel": "artefacto app-jar-<sha> + .sha256", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/workflows/ci.yml", "line": 57, "end_line": 80, "label": "SHA-256 y artefacto" }]
+    },
+    {
+      "id": "image", "stage": 1, "type": "backend", "icon": "backend",
+      "label": "Imagen Dockerfile.ci", "sublabel": "label jar.sha256 · sin Maven", "tag": "VALIDADO",
+      "sources": [
+        { "path": ".github/workflows/ci.yml", "line": 195, "end_line": 223, "label": "Descarga y build" },
+        { "path": "Dockerfile.ci", "line": 1, "end_line": 19, "label": "Dockerfile.ci" }
+      ]
+    },
+    {
+      "id": "scan", "stage": 1, "type": "backend", "icon": "security",
+      "label": "Smoke test + Trivy", "sublabel": "misma imagen, Id verificado", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/workflows/ci.yml", "line": 224, "end_line": 263, "label": "Prueba y escaneo" }]
+    },
+    {
+      "id": "ghcr", "stage": 2, "type": "backend", "icon": "database",
+      "label": "GHCR repo@digest", "sublabel": "tag SHA no sobrescribible", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/workflows/ci.yml", "line": 333, "end_line": 371, "label": "Identidad y push" }]
+    },
+    {
+      "id": "values", "stage": 3, "type": "backend", "icon": "flag",
+      "label": "values.yaml", "sublabel": "repository, tag SHA y digest", "tag": "VALIDADO",
+      "sources": [
+        { "path": "helm/sensor-service/values.yaml", "line": 5, "end_line": 10, "label": "Imagen aprobada" },
+        { "path": ".github/scripts/promote-gitops.py", "line": 154, "end_line": 178, "label": "apply()" }
+      ]
+    },
+    {
+      "id": "state", "stage": 3, "type": "backend", "icon": "clock",
+      "label": "deploy/promotion.json", "sublabel": "high_water_mark, run, paused", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/scripts/promote-gitops.py", "line": 137, "end_line": 152, "label": "decide()" }]
+    },
+    {
+      "id": "pod", "stage": 4, "type": "backend", "icon": "success",
+      "label": "Pod de la API", "sublabel": "image repo@digest", "tag": "VALIDADO",
+      "sources": [{ "path": "helm/sensor-service/templates/deployment.yaml", "line": 35, "end_line": 40, "label": "Imagen por digest" }]
+    },
+    {
+      "id": "version", "stage": 4, "type": "backend", "icon": "flag",
+      "label": "GET /api/version", "sublabel": "commit = SHA de la imagen", "tag": "VALIDADO",
+      "sources": [{ "path": "src/main/java/co/edu/demo/sensor/api/VersionController.java", "line": 10, "end_line": 17, "label": "Commit expuesto" }]
+    }
+  ],
+  "flows": [
+    { "from": "commit", "to": "jar", "label": "mvn verify", "variant": "emphasis" },
+    { "from": "jar", "to": "image", "label": "sha256sum check", "variant": "security" },
+    { "from": "image", "to": "scan", "label": "imagen local", "variant": "emphasis" },
+    { "from": "scan", "to": "ghcr", "label": "push + digest", "variant": "emphasis" },
+    { "from": "ghcr", "to": "values", "label": "repo@digest", "variant": "emphasis" },
+    { "from": "ghcr", "to": "state", "label": "evidencia" },
+    { "from": "values", "to": "pod", "label": "sync ArgoCD", "variant": "emphasis" },
+    { "from": "pod", "to": "version", "label": "APP_COMMIT" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Una sola compilación por commit", "items": ["El JAR publicado es el que pasó pruebas, JaCoCo, PIT y SonarQube (ADR-019)", "Dockerfile.ci falla si el SHA-256 del JAR no coincide", "Publish exige el mismo Id de imagen que analizó Trivy"] },
+    { "dot": "cyan", "title": "Controles de la promoción", "items": ["Solo cambian helm/sensor-service/, .gitattributes y deploy/promotion.json", "Rechaza commits anteriores a la última promoción y es idempotente", "Push sin --force con GITHUB_TOKEN de alcance mínimo"] },
+    { "dot": "slate", "title": "Convención de estado", "items": ["Todos los nodos están validados (verde) con runs de GitHub Actions"] }
+  ]
+}

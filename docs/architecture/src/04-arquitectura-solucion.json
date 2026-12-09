@@ -1,0 +1,428 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "4 · Arquitectura de solución — CI en GitHub, CD por GitOps local",
+    "output": "target/archify/04-arquitectura-solucion.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Validado",
+          "visible": true
+        },
+        "frontend": {
+          "label": "Implementado",
+          "visible": true
+        },
+        "messagebus": {
+          "label": "Propuesto",
+          "visible": true
+        },
+        "external": {
+          "label": "Pendiente",
+          "visible": true
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "developer",
+      "type": "backend",
+      "icon": "person",
+      "label": "Desarrollador",
+      "sublabel": "PR revisado a main",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "line": 70,
+          "end_line": 72,
+          "label": "Flujo Git"
+        }
+      ],
+      "pos": [
+        300,
+        40
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "actions",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "GitHub Actions",
+      "sublabel": "runner alojado · gates",
+      "tag": "VALIDADO",
+      "href": "06-pipeline-cicd-devsecops.html",
+      "sources": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 33,
+          "end_line": 56,
+          "label": "Validate"
+        }
+      ],
+      "pos": [
+        300,
+        200
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "sonar",
+      "type": "backend",
+      "icon": "security",
+      "label": "SonarQube Cloud",
+      "sublabel": "Quality Gate + gate global",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 120,
+          "end_line": 138,
+          "label": "Gates Sonar"
+        }
+      ],
+      "pos": [
+        820,
+        200
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "ghcr",
+      "type": "backend",
+      "icon": "database",
+      "label": "GHCR",
+      "sublabel": "imagen con tag SHA y digest",
+      "tag": "VALIDADO",
+      "href": "07-build-once-gitops.html",
+      "sources": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 316,
+          "end_line": 371,
+          "label": "Publish to GHCR"
+        }
+      ],
+      "pos": [
+        300,
+        360
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "gitops",
+      "type": "backend",
+      "icon": "flag",
+      "label": "Rama gitops",
+      "sublabel": "chart + promotion.json",
+      "tag": "VALIDADO",
+      "href": "08-secuencia-despliegue.html",
+      "sources": [
+        {
+          "path": ".github/scripts/promote-gitops.py",
+          "line": 1,
+          "end_line": 31,
+          "label": "Promoción"
+        }
+      ],
+      "pos": [
+        560,
+        360
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "external",
+      "icon": "frontend",
+      "label": "Portal GitHub Pages",
+      "sublabel": "publicación bloqueada",
+      "tag": "PENDIENTE",
+      "sources": [
+        {
+          "path": ".github/workflows/pages.yml",
+          "line": 1,
+          "end_line": 35,
+          "label": "Workflow Documentation"
+        },
+        {
+          "path": "docs/adr/ADR-020.md",
+          "line": 1,
+          "end_line": 4,
+          "label": "ADR-020"
+        }
+      ],
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "argocd",
+      "type": "backend",
+      "icon": "backend",
+      "label": "ArgoCD v3.6.4",
+      "sublabel": "selfHeal · prune off",
+      "tag": "VALIDADO",
+      "href": "10-rollback-git.html",
+      "sources": [
+        {
+          "path": "argocd/application-dev.yaml",
+          "line": 5,
+          "end_line": 31,
+          "label": "Application"
+        }
+      ],
+      "pos": [
+        560,
+        560
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "k8s_dev",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "namespace dev",
+      "sublabel": "API · rolling update",
+      "tag": "VALIDADO",
+      "href": "05-despliegue-kubernetes.html",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/deployment.yaml",
+          "line": 5,
+          "end_line": 28,
+          "label": "Deployment"
+        }
+      ],
+      "pos": [
+        300,
+        560
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "backend",
+      "icon": "database",
+      "label": "PostgreSQL + PVC",
+      "sublabel": "StatefulSet 1 réplica",
+      "tag": "VALIDADO",
+      "href": "11-persistencia-backup.html",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/postgres.yaml",
+          "line": 23,
+          "end_line": 39,
+          "label": "StatefulSet"
+        }
+      ],
+      "pos": [
+        300,
+        720
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "observability",
+      "type": "messagebus",
+      "icon": "clock",
+      "label": "Prometheus + Grafana",
+      "sublabel": "ampliación de observabilidad",
+      "tag": "PROPUESTO",
+      "href": "12-observabilidad-propuesta.html",
+      "sources": [
+        {
+          "path": "docs/adr/ADR-012.md",
+          "line": 1,
+          "end_line": 15,
+          "label": "ADR-012"
+        }
+      ],
+      "pos": [
+        40,
+        500
+      ],
+      "size": [
+        160,
+        72
+      ]
+    },
+    {
+      "id": "ngrok",
+      "type": "messagebus",
+      "icon": "external",
+      "label": "ngrok Agent",
+      "sublabel": "acceso remoto de evaluación",
+      "tag": "PROPUESTO",
+      "href": "13-acceso-remoto-ngrok.html",
+      "sources": [
+        {
+          "path": "docs/adr/ADR-013.md",
+          "line": 1,
+          "end_line": 15,
+          "label": "ADR-013"
+        }
+      ],
+      "pos": [
+        40,
+        650
+      ],
+      "size": [
+        160,
+        72
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "GitHub (nube) · sin acceso al clúster",
+      "wraps": [
+        "actions",
+        "ghcr",
+        "gitops",
+        "pages"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "PC del estudiante · Docker Desktop",
+      "wraps": [
+        "argocd",
+        "k8s_dev",
+        "postgres",
+        "observability",
+        "ngrok"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "developer",
+      "to": "actions",
+      "label": "merge en main",
+      "variant": "emphasis"
+    },
+    {
+      "from": "actions",
+      "to": "sonar",
+      "label": "análisis + gates"
+    },
+    {
+      "from": "actions",
+      "to": "ghcr",
+      "label": "push imagen aprobada",
+      "variant": "emphasis"
+    },
+    {
+      "from": "actions",
+      "to": "gitops",
+      "label": "commit de promoción",
+      "variant": "emphasis"
+    },
+    {
+      "from": "argocd",
+      "to": "gitops",
+      "label": "consulta saliente",
+      "variant": "security"
+    },
+    {
+      "from": "argocd",
+      "to": "k8s_dev",
+      "label": "sync",
+      "variant": "emphasis"
+    },
+    {
+      "from": "k8s_dev",
+      "to": "ghcr",
+      "label": "pull por digest"
+    },
+    {
+      "from": "k8s_dev",
+      "to": "postgres",
+      "label": "JDBC :5432"
+    },
+    {
+      "from": "observability",
+      "to": "k8s_dev",
+      "label": "scrape :8081",
+      "variant": "dashed"
+    },
+    {
+      "from": "ngrok",
+      "to": "k8s_dev",
+      "label": "túnel",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Opción A acordada",
+      "items": [
+        "CI en GitHub-hosted runner, repositorio público, SonarQube Cloud y GHCR",
+        "CD por GitOps: ArgoCD local lee la rama gitops",
+        "Presupuesto adicional: 0 COP"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Límites",
+      "items": [
+        "El clúster depende de que el PC esté encendido",
+        "Sin alta disponibilidad: un nodo y una réplica de PostgreSQL",
+        "Ni la API, ni ArgoCD, ni PostgreSQL se exponen a Internet"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Navegación",
+      "items": [
+        "Cada nodo con marca abre su vista de detalle",
+        "Verde validado · Azul implementado · Naranja propuesto · Gris pendiente"
+      ]
+    }
+  ]
+}

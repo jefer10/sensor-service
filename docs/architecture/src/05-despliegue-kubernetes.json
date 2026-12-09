@@ -1,0 +1,427 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "5 · Despliegue físico en Kubernetes local (Docker Desktop)",
+    "output": "target/archify/05-despliegue-kubernetes.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "04-arquitectura-solucion.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Validado",
+          "visible": true
+        },
+        "frontend": {
+          "label": "Implementado",
+          "visible": true
+        },
+        "messagebus": {
+          "label": "Propuesto",
+          "visible": true
+        },
+        "external": {
+          "label": "Pendiente",
+          "visible": true
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "operator",
+      "type": "backend",
+      "icon": "person",
+      "label": "Windows · kubectl",
+      "sublabel": "port-forward 8090 y 8085 (loopback)",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "docs/kubernetes.md",
+          "line": 66,
+          "end_line": 77,
+          "label": "API :8090"
+        },
+        {
+          "path": "docs/argocd.md",
+          "line": 28,
+          "end_line": 36,
+          "label": "Consola :8085"
+        }
+      ],
+      "pos": [
+        400,
+        40
+      ],
+      "size": [
+        220,
+        72
+      ]
+    },
+    {
+      "id": "argocd",
+      "type": "backend",
+      "icon": "backend",
+      "label": "ArgoCD v3.6.4",
+      "sublabel": "AppProject restringido",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "docs/argocd.md",
+          "line": 5,
+          "end_line": 12,
+          "label": "Versión fijada"
+        },
+        {
+          "path": "argocd/project-sensor-service.yaml",
+          "line": 1,
+          "end_line": 25,
+          "label": "AppProject"
+        }
+      ],
+      "pos": [
+        40,
+        340
+      ],
+      "size": [
+        220,
+        72
+      ]
+    },
+    {
+      "id": "svc",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "Service sensor-service",
+      "sublabel": "ClusterIP :8080",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/service.yaml",
+          "line": 1,
+          "end_line": 10,
+          "label": "Service"
+        }
+      ],
+      "pos": [
+        400,
+        200
+      ],
+      "size": [
+        240,
+        72
+      ]
+    },
+    {
+      "id": "deploy",
+      "type": "backend",
+      "icon": "backend",
+      "label": "Deployment sensor-service",
+      "sublabel": "dev: 1 réplica · maxSurge 1 · maxUnavailable 0",
+      "tag": "VALIDADO",
+      "explanation": "Pod app con imagen por digest, probes startup/readiness/liveness en el puerto 8081, preStop sleep de 5 s, terminationGracePeriodSeconds de 40 s, usuario 10001, raíz de solo lectura y sin token de ServiceAccount.",
+      "href": "09-rolling-update-graceful.html",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/deployment.yaml",
+          "line": 10,
+          "end_line": 33,
+          "label": "Estrategia y seguridad"
+        },
+        {
+          "path": "helm/sensor-service/templates/deployment.yaml",
+          "line": 56,
+          "end_line": 75,
+          "label": "Probes y preStop"
+        },
+        {
+          "path": "helm/sensor-service/values-dev.yaml",
+          "line": 1,
+          "end_line": 3,
+          "label": "dev: 1 réplica"
+        }
+      ],
+      "pos": [
+        400,
+        340
+      ],
+      "size": [
+        260,
+        72
+      ]
+    },
+    {
+      "id": "prod",
+      "type": "frontend",
+      "icon": "flag",
+      "label": "Prod simulado",
+      "sublabel": "2 réplicas · no desplegado",
+      "tag": "IMPLEMENTADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/values-prod.yaml",
+          "line": 1,
+          "end_line": 9,
+          "label": "Override prod"
+        }
+      ],
+      "pos": [
+        760,
+        40
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "cfg",
+      "type": "backend",
+      "icon": "neutral",
+      "label": "ConfigMap + Secret",
+      "sublabel": "Secret sensor-db fuera de Git",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/configmap.yaml",
+          "line": 1,
+          "end_line": 11,
+          "label": "ConfigMap"
+        },
+        {
+          "path": "helm/sensor-service/templates/deployment.yaml",
+          "line": 44,
+          "end_line": 51,
+          "label": "envFrom y Secret"
+        }
+      ],
+      "pos": [
+        760,
+        340
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "dbsvc",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "Service sensor-service-db",
+      "sublabel": "headless · :5432",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/postgres.yaml",
+          "line": 1,
+          "end_line": 11,
+          "label": "Headless"
+        }
+      ],
+      "pos": [
+        400,
+        480
+      ],
+      "size": [
+        240,
+        72
+      ]
+    },
+    {
+      "id": "sts",
+      "type": "backend",
+      "icon": "database",
+      "label": "StatefulSet sensor-service-db",
+      "sublabel": "PostgreSQL 16.16 por digest · 1 réplica",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/postgres.yaml",
+          "line": 23,
+          "end_line": 66,
+          "label": "StatefulSet"
+        }
+      ],
+      "pos": [
+        400,
+        620
+      ],
+      "size": [
+        260,
+        72
+      ]
+    },
+    {
+      "id": "pv",
+      "type": "backend",
+      "icon": "database",
+      "label": "PVC → PV hostpath",
+      "sublabel": "1 GiB en la VM de Docker Desktop",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/postgres.yaml",
+          "line": 96,
+          "end_line": 106,
+          "label": "PVC"
+        },
+        {
+          "path": "docs/adr/ADR-009.md",
+          "line": 29,
+          "end_line": 29,
+          "label": "PV en la VM"
+        }
+      ],
+      "pos": [
+        400,
+        760
+      ],
+      "size": [
+        240,
+        72
+      ]
+    },
+    {
+      "id": "ghcr",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "GHCR",
+      "sublabel": "ghcr.io/jefer10/sensor-service@sha256",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/values.yaml",
+          "line": 5,
+          "end_line": 10,
+          "label": "Imagen por digest"
+        }
+      ],
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        240,
+        72
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Nodo único docker-desktop · Kubernetes v1.36.1",
+      "wraps": [
+        "argocd",
+        "svc",
+        "deploy",
+        "cfg",
+        "dbsvc",
+        "sts",
+        "pv"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "namespace argocd",
+      "wraps": [
+        "argocd"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "namespace dev",
+      "wraps": [
+        "svc",
+        "deploy",
+        "cfg",
+        "dbsvc",
+        "sts",
+        "pv"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "operator",
+      "to": "svc",
+      "label": "port-forward 8090→8080",
+      "variant": "emphasis"
+    },
+    {
+      "from": "argocd",
+      "to": "deploy",
+      "label": "aplica el chart",
+      "variant": "emphasis"
+    },
+    {
+      "from": "svc",
+      "to": "deploy",
+      "label": "selector app",
+      "variant": "emphasis"
+    },
+    {
+      "from": "cfg",
+      "to": "deploy",
+      "label": "variables"
+    },
+    {
+      "from": "deploy",
+      "to": "dbsvc",
+      "label": "JDBC"
+    },
+    {
+      "from": "dbsvc",
+      "to": "sts",
+      "label": "selector app-db"
+    },
+    {
+      "from": "sts",
+      "to": "pv",
+      "label": "volumeClaimTemplates"
+    },
+    {
+      "from": "deploy",
+      "to": "ghcr",
+      "label": "pull @digest"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Validado en dev",
+      "items": [
+        "Imagen aprobada por digest y /api/version con el SHA desplegado",
+        "Persistencia tras recrear los Pods de la API y de PostgreSQL",
+        "Rolling updates sin fallos con preStop (U2, U3, U4)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "No es alta disponibilidad",
+      "items": [
+        "Un nodo, una réplica de API en dev y una de PostgreSQL",
+        "Reinicio de PostgreSQL: 9,48 s sin respuesta medidos",
+        "El volumen hostpath vive en la VM: no es un backup"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "dev frente a prod",
+      "items": [
+        "dev: 1 réplica, ClusterIP, hostpath",
+        "prod: 2 réplicas, requests 200m/256Mi y límites 750m/512Mi",
+        "prod se valida solo con helm lint y helm template",
+        "La consola de ArgoCD se abre con port-forward 8085→443 en 127.0.0.1"
+      ]
+    }
+  ]
+}

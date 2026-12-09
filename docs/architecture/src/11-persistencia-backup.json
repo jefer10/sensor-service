@@ -1,0 +1,399 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "11 · Persistencia de PostgreSQL, PVC y backup",
+    "output": "target/archify/11-persistencia-backup.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "04-arquitectura-solucion.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Validado",
+          "visible": true
+        },
+        "frontend": {
+          "label": "Implementado",
+          "visible": true
+        },
+        "messagebus": {
+          "label": "Propuesto",
+          "visible": true
+        },
+        "external": {
+          "label": "Pendiente",
+          "visible": true
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "api",
+      "type": "backend",
+      "icon": "backend",
+      "label": "Pods de la API",
+      "sublabel": "stateless · comparten la base",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/configmap.yaml",
+          "line": 8,
+          "end_line": 9,
+          "label": "DB_URL"
+        }
+      ],
+      "pos": [
+        330,
+        40
+      ],
+      "size": [
+        230,
+        72
+      ]
+    },
+    {
+      "id": "dbsvc",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "Service headless",
+      "sublabel": "sensor-service-db :5432",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/postgres.yaml",
+          "line": 1,
+          "end_line": 11,
+          "label": "Solo interno"
+        }
+      ],
+      "pos": [
+        330,
+        180
+      ],
+      "size": [
+        230,
+        72
+      ]
+    },
+    {
+      "id": "sts",
+      "type": "backend",
+      "icon": "database",
+      "label": "sensor-service-db-0",
+      "sublabel": "PostgreSQL 16.16 · UID 10002 · 1 réplica",
+      "tag": "VALIDADO",
+      "explanation": "StatefulSet con la anotación Prune=false,Delete=false para ArgoCD y persistentVolumeClaimRetentionPolicy Retain al borrar o escalar. PGDATA está en un subdirectorio del volumen.",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/postgres.yaml",
+          "line": 23,
+          "end_line": 39,
+          "label": "Retención y anotación"
+        },
+        {
+          "path": "helm/sensor-service/templates/postgres.yaml",
+          "line": 59,
+          "end_line": 66,
+          "label": "Secret y PGDATA"
+        }
+      ],
+      "pos": [
+        330,
+        320
+      ],
+      "size": [
+        250,
+        72
+      ]
+    },
+    {
+      "id": "init",
+      "type": "backend",
+      "icon": "neutral",
+      "label": "ConfigMap db-init",
+      "sublabel": "schema.sql solo con volumen vacío",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/postgres.yaml",
+          "line": 13,
+          "end_line": 21,
+          "label": "db-init"
+        },
+        {
+          "path": "helm/sensor-service/files/schema.sql",
+          "line": 1,
+          "end_line": 1,
+          "label": "Esquema"
+        }
+      ],
+      "pos": [
+        40,
+        250
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "secret",
+      "type": "backend",
+      "icon": "security",
+      "label": "Secret sensor-db",
+      "sublabel": "fuera de Git y del AppProject",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "argocd/project-sensor-service.yaml",
+          "line": 17,
+          "end_line": 23,
+          "label": "Fuera de ArgoCD"
+        }
+      ],
+      "pos": [
+        40,
+        400
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "pvc",
+      "type": "backend",
+      "icon": "database",
+      "label": "PVC data-sensor-service-db-0",
+      "sublabel": "1 GiB · RWO · no gestionado por ArgoCD",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/postgres.yaml",
+          "line": 96,
+          "end_line": 106,
+          "label": "volumeClaimTemplates"
+        }
+      ],
+      "pos": [
+        330,
+        460
+      ],
+      "size": [
+        260,
+        72
+      ]
+    },
+    {
+      "id": "pv",
+      "type": "backend",
+      "icon": "database",
+      "label": "PV hostpath",
+      "sublabel": "VM de Docker Desktop · reclaimPolicy Delete",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "docs/adr/ADR-009.md",
+          "line": 29,
+          "end_line": 31,
+          "label": "PV y recreación"
+        }
+      ],
+      "pos": [
+        330,
+        600
+      ],
+      "size": [
+        260,
+        72
+      ]
+    },
+    {
+      "id": "backup",
+      "type": "backend",
+      "icon": "briefcase",
+      "label": "Backup manual pg_dump",
+      "sublabel": "formato custom · fuera del repositorio",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "docs/kubernetes.md",
+          "line": 144,
+          "end_line": 155,
+          "label": "Backup"
+        },
+        {
+          "path": "docs/adr/ADR-009.md",
+          "line": 32,
+          "end_line": 32,
+          "label": "Prueba"
+        }
+      ],
+      "pos": [
+        700,
+        320
+      ],
+      "size": [
+        250,
+        72
+      ]
+    },
+    {
+      "id": "restore",
+      "type": "backend",
+      "icon": "success",
+      "label": "Restauración de prueba",
+      "sublabel": "PostgreSQL efímero sin red, mismo digest",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "docs/kubernetes.md",
+          "line": 157,
+          "end_line": 169,
+          "label": "Restauración"
+        }
+      ],
+      "pos": [
+        700,
+        460
+      ],
+      "size": [
+        250,
+        72
+      ]
+    },
+    {
+      "id": "compose",
+      "type": "backend",
+      "icon": "database",
+      "label": "Volumen sensor_data",
+      "sublabel": "Docker Compose · independiente",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "compose.yaml",
+          "line": 1,
+          "end_line": 27,
+          "label": "Compose"
+        }
+      ],
+      "pos": [
+        700,
+        600
+      ],
+      "size": [
+        250,
+        72
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "namespace dev",
+      "wraps": [
+        "api",
+        "dbsvc",
+        "sts",
+        "init",
+        "secret",
+        "pvc"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Equipo Windows (fuera del clúster)",
+      "wraps": [
+        "backup",
+        "restore",
+        "compose"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "api",
+      "to": "dbsvc",
+      "label": "JDBC",
+      "variant": "emphasis"
+    },
+    {
+      "from": "dbsvc",
+      "to": "sts",
+      "label": "selector",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sts",
+      "to": "pvc",
+      "label": "monta data",
+      "variant": "emphasis"
+    },
+    {
+      "from": "pvc",
+      "to": "pv",
+      "label": "Bound"
+    },
+    {
+      "from": "init",
+      "to": "sts",
+      "label": "initdb"
+    },
+    {
+      "from": "secret",
+      "to": "sts",
+      "label": "password",
+      "variant": "security"
+    },
+    {
+      "from": "sts",
+      "to": "backup",
+      "label": "pg_dump",
+      "variant": "dashed"
+    },
+    {
+      "from": "backup",
+      "to": "restore",
+      "label": "pg_restore de prueba",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Persistencia validada",
+      "items": [
+        "Mismos UID de PVC y StatefulSet tras rollouts y reinicios",
+        "Mediciones con recordedAt en microsegundos conservadas",
+        "Backup de 2,6 kB restaurado con las 3 mediciones idénticas"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Un volumen no es un backup",
+      "items": [
+        "Borrar el PVC o el namespace dev borra los datos (reclaimPolicy Delete)",
+        "El volumen depende de la VM de Docker Desktop",
+        "No hay backup automático ni alta disponibilidad de PostgreSQL"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Reglas operativas",
+      "items": [
+        "Pedir autorización y hacer backup antes de borrar el PVC o el namespace",
+        "Nunca docker compose down -v",
+        "El archivo de backup contiene datos: no se versiona"
+      ]
+    }
+  ]
+}
