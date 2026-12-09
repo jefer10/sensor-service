@@ -1,8 +1,11 @@
 name: Documentation
+# Independent of CI/CD: it never builds the service, publishes images or writes to gitops.
+# MkDocs was retired (ADR-020). The static portal (HTML, CSS and JavaScript, no build step)
+# is pending: until it exists, the guard step below stops any publication.
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'mkdocs.yml', 'requirements-docs.in', 'requirements-docs.txt', '.github/workflows/pages.yml']
+    paths: ['docs/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,12 +27,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: {python-version: '3.12'}
-      # Wheels only (no setup scripts) and every file verified against its lock hash.
-      - run: |
-          python -m pip install --disable-pip-version-check --only-binary :all: --require-hashes -r requirements-docs.txt
-      - run: mkdocs build --strict
+      # The portal PR replaces this guard with the link check and the file review of the
+      # portal directory, and points upload-pages-artifact to that directory.
+      - name: Stop until the static portal exists
+        run: |
+          echo "::error::The static portal does not exist yet (ADR-020). Nothing is published."
+          exit 1
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with: {path: site}

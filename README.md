@@ -73,7 +73,7 @@ Repositorio público: [jefer10/sensor-service](https://github.com/jefer10/sensor
 2. GitHub Actions usa el secreto `SONAR_TOKEN` únicamente en los pasos de SonarQube de `main`. `Validate` espera el Quality Gate (*Sonar way*, código nuevo) y luego ejecuta el gate global del [ADR-018](docs/adr/ADR-018.md): análisis del mismo commit, cobertura global ≥80 %, cero vulnerabilidades y seguridad A. Su resultado habilita la publicación. `RELEASE_ENABLED=true` habilita la entrega a GHCR cuando el gate y el escaneo de imagen aprueban.
 3. Ejecutar **CI and DevSecOps** en `main`. `Publish to GHCR` recibe la imagen ya analizada, verifica su identidad, publica con tag SHA y registra el digest. La imagen aprobada que se despliega ([run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452), commit `59eed72`) es `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41` y el registro la sirve de forma anónima.
 4. Exigir `Validate` y `Build and scan` en las revisiones de `main`. El workflow genera un parche de valores Helm y, con `GITOPS_ENABLED=true`, el job `Promote to GitOps` lo promueve a la rama `gitops`. ArgoCD lo despliega en `dev`. Rollback y pausa: [docs/argocd.md](docs/argocd.md#rollback-pausa-y-reanudacion).
-5. En la fase del portal, habilitar Pages con fuente GitHub Actions y la variable `PAGES_ENABLED=true`. Verificar la URL y publicar ADR y diagramas interactivos de Archify revisados.
+5. En la fase del portal, y con autorización, habilitar Pages con fuente GitHub Actions y la variable `PAGES_ENABLED=true`. Verificar la URL y publicar ADR y diagramas interactivos de Archify revisados.
 
 ## Kubernetes y ArgoCD
 
@@ -96,12 +96,9 @@ Con el `port-forward` activo: <http://127.0.0.1:8090/swagger-ui/index.html> y <h
 
 ## Documentación
 
-```powershell
-python -m pip install -r requirements-docs.txt
-mkdocs serve
-```
+La documentación se mantiene en Markdown: guías en `docs/` y ADR en `docs/adr/`. MkDocs se retiró ([ADR-020](docs/adr/ADR-020.md)). El portal de GitHub Pages será un sitio estático en HTML, CSS y JavaScript, sin dependencias de compilación, y está pendiente de implementación. Hasta entonces el workflow `Documentation` no publica nada.
 
-ADR en `docs/adr/`, renderizados por MkDocs en Pages. Generar los diagramas Archify con Codex o agente compatible a partir del código/configuración real, revisar y enlazar HTML desde `docs/architecture/index.md`. No hay diagramas Archify generados en este paquete.
+Generar los diagramas Archify con Codex o agente compatible a partir del código/configuración real, revisar y enlazar HTML desde `docs/architecture/index.md`. No hay diagramas Archify generados en este paquete.
 
 ## Pendientes antes de la entrega
 
