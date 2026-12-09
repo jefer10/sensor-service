@@ -20,6 +20,16 @@ rollingUpdate:
   maxSurge: 1
   maxUnavailable: 0
 
+# Terminación ordenada del Pod. Valores iniciales, validados con la sonda de disponibilidad
+# (docs/kubernetes.md). Secuencia: el Pod sale de los endpoints del Service y, en paralelo,
+# preStop espera preStopSleepSeconds para que kube-proxy deje de enviarle tráfico; después
+# llega SIGTERM y Spring Boot termina las solicitudes en curso en springTimeoutSeconds.
+# La plantilla exige preStopSleepSeconds + springTimeoutSeconds < terminationGracePeriodSeconds.
+shutdown:
+  preStopSleepSeconds: 5
+  springTimeoutSeconds: 20
+  terminationGracePeriodSeconds: 40
+
 resources:
   requests: {cpu: 100m, memory: 256Mi}
   limits: {cpu: 500m, memory: 512Mi}
