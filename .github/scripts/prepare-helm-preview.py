@@ -11,13 +11,14 @@ from pathlib import Path
 VALUES_PATH = Path("helm/sensor-service/values.yaml")
 
 
-def update_image(repository: str, commit: str, digest: str) -> None:
+def update_image(repository: str, commit: str, digest: str, values_path: Path = VALUES_PATH) -> None:
+    """Write the image reference into the chart values. values_path is set by code, never by input."""
     if not re.fullmatch(r"ghcr\.io/[a-z0-9._-]+/[a-z0-9._-]+", repository):
         raise ValueError("Invalid GHCR repository")
     if not re.fullmatch(r"[0-9a-f]{40}", commit) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise ValueError("Invalid image revision or digest")
 
-    values = VALUES_PATH.read_text(encoding="utf-8")
+    values = values_path.read_text(encoding="utf-8")
     image = re.search(r"(?m)^image:\n(?:^  [^\n]+\n)+", values)
     if not image:
         raise ValueError("Missing Helm image values")
@@ -26,7 +27,7 @@ def update_image(repository: str, commit: str, digest: str) -> None:
         updated, replacements = re.subn(rf"(?m)^  {key}: .+$", f"  {key}: {value}", updated)
         if replacements != 1:
             raise ValueError(f"Expected one Helm image.{key} field")
-    VALUES_PATH.write_text(values[:image.start()] + updated + values[image.end():], encoding="utf-8", newline="\n")
+    values_path.write_text(values[:image.start()] + updated + values[image.end():], encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
