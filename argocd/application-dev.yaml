@@ -20,8 +20,12 @@ spec:
     server: https://kubernetes.default.svc
     namespace: dev
   syncPolicy:
-    # Primera adopción: sincronización manual y sin prune. La sincronización automática se
-    # habilita en un commit posterior, después de validar la adopción.
+    # Adopción validada con una sincronización manual (revisión 1c3a8cb). Ahora sincroniza
+    # sola cuando cambia la rama gitops y revierte los cambios manuales (selfHeal).
+    # prune sigue desactivado hasta revisar qué recursos podría eliminar.
+    automated:
+      prune: false
+      selfHeal: true
     syncOptions:
       - PruneLast=true
       - FailOnSharedResource=true
