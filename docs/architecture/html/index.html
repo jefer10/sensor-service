@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<title>Sensor Service · Diagramas de arquitectura (Archify)</title>
+<style>
+:root { --bg:#f8fafc; --fg:#0f172a; --muted:#475569; --card:#ffffff; --line:#e2e8f0;
+  --green:#059669; --blue:#0891b2; --orange:#ea580c; --gray:#64748b; }
+:root[data-theme="dark"] { --bg:#0b1120; --fg:#e2e8f0; --muted:#94a3b8; --card:#111827; --line:#1f2937;
+  --green:#34d399; --blue:#22d3ee; --orange:#fb923c; --gray:#94a3b8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0b1120; --fg:#e2e8f0; --muted:#94a3b8;
+  --card:#111827; --line:#1f2937; --green:#34d399; --blue:#22d3ee; --orange:#fb923c; --gray:#94a3b8; } }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); }
+header, main { max-width:1200px; margin:0 auto; padding:16px 20px; }
+header { display:flex; gap:16px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+h1 { margin:8px 0 4px; font-size:1.5rem; }
+p { color:var(--muted); margin:4px 0; }
+a { color:var(--blue); }
+button { font:inherit; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); cursor:pointer; }
+.legend { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.chip { display:inline-block; padding:2px 8px; margin:2px 4px 2px 0; border-radius:999px; font-size:.8rem; border:1.5px solid; white-space:nowrap; }
+.validado { color:var(--green); border-color:var(--green); }
+.implementado { color:var(--blue); border-color:var(--blue); }
+.propuesto { color:var(--orange); border-color:var(--orange); }
+.pendiente { color:var(--gray); border-color:var(--gray); }
+.filters { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
+.filters button[aria-pressed="true"] { border-color:var(--blue); color:var(--blue); }
+.table-wrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+table { width:100%; border-collapse:collapse; min-width:820px; }
+th, td { text-align:left; vertical-align:top; padding:10px 12px; border-bottom:1px solid var(--line); }
+th { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+td small { color:var(--muted); }
+code { font-size:.8rem; }
+ul { margin:6px 0 0; padding-left:18px; }
+.ok { color:var(--green); font-size:.85rem; } .ko { color:#e11d48; }
+footer { max-width:1200px; margin:0 auto; padding:8px 20px 32px; color:var(--muted); font-size:.85rem; }
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>Sensor Service · Diagramas de arquitectura</h1>
+<p>13 vistas interactivas generadas con Archify v3.3.5 desde el commit <code title="10008760b8a73530084fdd9b8f8d47b96cef67b2">1000876</code>, fuente de verdad de las referencias al código.</p>
+<div class="legend" aria-label="Convención de estado">
+<span class="chip validado">Verde · Validado</span><span class="chip implementado">Azul · Implementado</span>
+<span class="chip propuesto">Naranja · Propuesto</span><span class="chip pendiente">Gris · Pendiente</span>
+</div>
+</div>
+<button id="theme" type="button" aria-label="Cambiar entre modo claro y oscuro">Modo claro / oscuro</button>
+</header>
+<main>
+<div class="filters" role="group" aria-label="Filtrar por grupo">
+<button type="button" data-filter="" aria-pressed="true">Todas</button>
+<button type="button" data-filter="Arquitectura de software" aria-pressed="false">Arquitectura de software</button><button type="button" data-filter="Infraestructura" aria-pressed="false">Infraestructura</button><button type="button" data-filter="DevSecOps" aria-pressed="false">DevSecOps</button><button type="button" data-filter="Evolución arquitectónica" aria-pressed="false">Evolución arquitectónica</button>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Diagrama</th><th>Archivos</th><th>Fuentes del repositorio</th><th>Elementos por estado</th><th>Validación automática</th></tr></thead>
+<tbody>
+<tr data-group="Arquitectura de software">
+<td><a href="01-c4-contexto.html"><strong>1 · C4 Contexto — Sensor Service</strong></a><br><small>Arquitectura de software · Arquitectura</small></td>
+<td><a href="01-c4-contexto.html">html/01-c4-contexto.html</a><br><a href="../png/01-c4-contexto.png">png/01-c4-contexto.png</a><br><a href="../svg/01-c4-contexto.svg">svg/01-c4-contexto.svg</a><br><a href="../src/01-c4-contexto.json">src/01-c4-contexto.json</a></td>
+<td><details><summary>9 archivos</summary><ul><li><code>AGENTS.md</code></li><li><code>docs/kubernetes.md</code></li><li><code>docs/adr/ADR-013.md</code></li><li><code>src/main/java/co/edu/demo/sensor/api/MeasurementController.java</code></li><li><code>src/main/java/co/edu/demo/sensor/domain/TemperaturePolicy.java</code></li><li><code>.github/workflows/ci.yml</code></li><li><code>pom.xml</code></li><li><code>argocd/application-dev.yaml</code></li><li><code>docs/argocd.md</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 6</span><span class="chip propuesto">Propuesto · 1</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>11 referencias verificadas</small></td>
+</tr><tr data-group="Arquitectura de software">
+<td><a href="02-c4-contenedores.html"><strong>2 · C4 Contenedores — ambiente dev</strong></a><br><small>Arquitectura de software · Arquitectura</small></td>
+<td><a href="02-c4-contenedores.html">html/02-c4-contenedores.html</a><br><a href="../png/02-c4-contenedores.png">png/02-c4-contenedores.png</a><br><a href="../svg/02-c4-contenedores.svg">svg/02-c4-contenedores.svg</a><br><a href="../src/02-c4-contenedores.json">src/02-c4-contenedores.json</a></td>
+<td><details><summary>8 archivos</summary><ul><li><code>docs/kubernetes.md</code></li><li><code>helm/sensor-service/templates/service.yaml</code></li><li><code>helm/sensor-service/values-dev.yaml</code></li><li><code>helm/sensor-service/templates/deployment.yaml</code></li><li><code>src/main/resources/application.yaml</code></li><li><code>helm/sensor-service/templates/configmap.yaml</code></li><li><code>helm/sensor-service/values.yaml</code></li><li><code>helm/sensor-service/templates/postgres.yaml</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 7</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>12 referencias verificadas</small></td>
+</tr><tr data-group="Arquitectura de software">
+<td><a href="03-c4-componentes.html"><strong>3 · C4 Componentes — API por capas</strong></a><br><small>Arquitectura de software · Arquitectura</small></td>
+<td><a href="03-c4-componentes.html">html/03-c4-componentes.html</a><br><a href="../png/03-c4-componentes.png">png/03-c4-componentes.png</a><br><a href="../svg/03-c4-componentes.svg">svg/03-c4-componentes.svg</a><br><a href="../src/03-c4-componentes.json">src/03-c4-componentes.json</a></td>
+<td><details><summary>10 archivos</summary><ul><li><code>docs/kubernetes.md</code></li><li><code>src/main/java/co/edu/demo/sensor/api/MeasurementController.java</code></li><li><code>src/main/java/co/edu/demo/sensor/api/VersionController.java</code></li><li><code>src/main/java/co/edu/demo/sensor/application/MeasurementService.java</code></li><li><code>src/main/java/co/edu/demo/sensor/application/MeasurementRepository.java</code></li><li><code>src/main/java/co/edu/demo/sensor/domain/TemperaturePolicy.java</code></li><li><code>pom.xml</code></li><li><code>src/main/java/co/edu/demo/sensor/infrastructure/JdbcMeasurementRepository.java</code></li><li><code>src/main/resources/schema.sql</code></li><li><code>src/main/resources/application.yaml</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 9</span><span class="chip implementado">Implementado · 1</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>12 referencias verificadas</small></td>
+</tr><tr data-group="Arquitectura de software">
+<td><a href="04-arquitectura-solucion.html"><strong>4 · Arquitectura de solución — CI en GitHub, CD por GitOps local</strong></a><br><small>Arquitectura de software · Arquitectura</small></td>
+<td><a href="04-arquitectura-solucion.html">html/04-arquitectura-solucion.html</a><br><a href="../png/04-arquitectura-solucion.png">png/04-arquitectura-solucion.png</a><br><a href="../svg/04-arquitectura-solucion.svg">svg/04-arquitectura-solucion.svg</a><br><a href="../src/04-arquitectura-solucion.json">src/04-arquitectura-solucion.json</a></td>
+<td><details><summary>10 archivos</summary><ul><li><code>AGENTS.md</code></li><li><code>.github/workflows/ci.yml</code></li><li><code>.github/scripts/promote-gitops.py</code></li><li><code>.github/workflows/pages.yml</code></li><li><code>docs/adr/ADR-020.md</code></li><li><code>argocd/application-dev.yaml</code></li><li><code>helm/sensor-service/templates/deployment.yaml</code></li><li><code>helm/sensor-service/templates/postgres.yaml</code></li><li><code>docs/adr/ADR-012.md</code></li><li><code>docs/adr/ADR-013.md</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 8</span><span class="chip propuesto">Propuesto · 2</span><span class="chip pendiente">Pendiente · 1</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>12 referencias verificadas</small></td>
+</tr><tr data-group="Infraestructura">
+<td><a href="05-despliegue-kubernetes.html"><strong>5 · Despliegue físico en Kubernetes local (Docker Desktop)</strong></a><br><small>Infraestructura · Arquitectura</small></td>
+<td><a href="05-despliegue-kubernetes.html">html/05-despliegue-kubernetes.html</a><br><a href="../png/05-despliegue-kubernetes.png">png/05-despliegue-kubernetes.png</a><br><a href="../svg/05-despliegue-kubernetes.svg">svg/05-despliegue-kubernetes.svg</a><br><a href="../src/05-despliegue-kubernetes.json">src/05-despliegue-kubernetes.json</a></td>
+<td><details><summary>11 archivos</summary><ul><li><code>docs/kubernetes.md</code></li><li><code>docs/argocd.md</code></li><li><code>argocd/project-sensor-service.yaml</code></li><li><code>helm/sensor-service/templates/service.yaml</code></li><li><code>helm/sensor-service/templates/deployment.yaml</code></li><li><code>helm/sensor-service/values-dev.yaml</code></li><li><code>helm/sensor-service/values-prod.yaml</code></li><li><code>helm/sensor-service/templates/configmap.yaml</code></li><li><code>helm/sensor-service/templates/postgres.yaml</code></li><li><code>docs/adr/ADR-009.md</code></li><li><code>helm/sensor-service/values.yaml</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 9</span><span class="chip implementado">Implementado · 1</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>16 referencias verificadas</small></td>
+</tr><tr data-group="Infraestructura">
+<td><a href="11-persistencia-backup.html"><strong>11 · Persistencia de PostgreSQL, PVC y backup</strong></a><br><small>Infraestructura · Arquitectura</small></td>
+<td><a href="11-persistencia-backup.html">html/11-persistencia-backup.html</a><br><a href="../png/11-persistencia-backup.png">png/11-persistencia-backup.png</a><br><a href="../svg/11-persistencia-backup.svg">svg/11-persistencia-backup.svg</a><br><a href="../src/11-persistencia-backup.json">src/11-persistencia-backup.json</a></td>
+<td><details><summary>7 archivos</summary><ul><li><code>helm/sensor-service/templates/configmap.yaml</code></li><li><code>helm/sensor-service/templates/postgres.yaml</code></li><li><code>helm/sensor-service/files/schema.sql</code></li><li><code>argocd/project-sensor-service.yaml</code></li><li><code>docs/adr/ADR-009.md</code></li><li><code>docs/kubernetes.md</code></li><li><code>compose.yaml</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 10</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>13 referencias verificadas</small></td>
+</tr><tr data-group="DevSecOps">
+<td><a href="06-pipeline-cicd-devsecops.html"><strong>6 · Pipeline CI/CD y DevSecOps (ci.yml)</strong></a><br><small>DevSecOps · Workflow</small></td>
+<td><a href="06-pipeline-cicd-devsecops.html">html/06-pipeline-cicd-devsecops.html</a><br><a href="../png/06-pipeline-cicd-devsecops.png">png/06-pipeline-cicd-devsecops.png</a><br><a href="../svg/06-pipeline-cicd-devsecops.svg">svg/06-pipeline-cicd-devsecops.svg</a><br><a href="../src/06-pipeline-cicd-devsecops.json">src/06-pipeline-cicd-devsecops.json</a></td>
+<td><details><summary>6 archivos</summary><ul><li><code>.github/workflows/ci.yml</code></li><li><code>pom.xml</code></li><li><code>.github/scripts/sonar-overall-gate.py</code></li><li><code>Dockerfile.ci</code></li><li><code>.github/scripts/trivy-report.py</code></li><li><code>PROGRESS.md</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 9</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>14 referencias verificadas</small></td>
+</tr><tr data-group="DevSecOps">
+<td><a href="07-build-once-gitops.html"><strong>7 · Build Once y promoción GitOps — cadena de artefactos</strong></a><br><small>DevSecOps · Flujo de datos</small></td>
+<td><a href="07-build-once-gitops.html">html/07-build-once-gitops.html</a><br><a href="../png/07-build-once-gitops.png">png/07-build-once-gitops.png</a><br><a href="../svg/07-build-once-gitops.svg">svg/07-build-once-gitops.svg</a><br><a href="../src/07-build-once-gitops.json">src/07-build-once-gitops.json</a></td>
+<td><details><summary>6 archivos</summary><ul><li><code>.github/workflows/ci.yml</code></li><li><code>Dockerfile.ci</code></li><li><code>helm/sensor-service/values.yaml</code></li><li><code>.github/scripts/promote-gitops.py</code></li><li><code>helm/sensor-service/templates/deployment.yaml</code></li><li><code>src/main/java/co/edu/demo/sensor/api/VersionController.java</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 9</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>11 referencias verificadas</small></td>
+</tr><tr data-group="DevSecOps">
+<td><a href="08-secuencia-despliegue.html"><strong>8 · Secuencia del despliegue automático (merge → Pod listo)</strong></a><br><small>DevSecOps · Secuencia</small></td>
+<td><a href="08-secuencia-despliegue.html">html/08-secuencia-despliegue.html</a><br><a href="../png/08-secuencia-despliegue.png">png/08-secuencia-despliegue.png</a><br><a href="../svg/08-secuencia-despliegue.svg">svg/08-secuencia-despliegue.svg</a><br><a href="../src/08-secuencia-despliegue.json">src/08-secuencia-despliegue.json</a></td>
+<td><details><summary>5 archivos</summary><ul><li><code>AGENTS.md</code></li><li><code>.github/workflows/ci.yml</code></li><li><code>.github/scripts/promote-gitops.py</code></li><li><code>argocd/application-dev.yaml</code></li><li><code>helm/sensor-service/templates/deployment.yaml</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 6</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>6 referencias verificadas</small></td>
+</tr><tr data-group="DevSecOps">
+<td><a href="09-rolling-update-graceful.html"><strong>9 · Rolling Update, preStop y Graceful Shutdown</strong></a><br><small>DevSecOps · Secuencia</small></td>
+<td><a href="09-rolling-update-graceful.html">html/09-rolling-update-graceful.html</a><br><a href="../png/09-rolling-update-graceful.png">png/09-rolling-update-graceful.png</a><br><a href="../svg/09-rolling-update-graceful.svg">svg/09-rolling-update-graceful.svg</a><br><a href="../src/09-rolling-update-graceful.json">src/09-rolling-update-graceful.json</a></td>
+<td><details><summary>5 archivos</summary><ul><li><code>helm/sensor-service/values.yaml</code></li><li><code>helm/sensor-service/templates/deployment.yaml</code></li><li><code>helm/sensor-service/templates/service.yaml</code></li><li><code>src/main/resources/application.yaml</code></li><li><code>src/test/k8s/availability-probe.yaml</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 6</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>7 referencias verificadas</small></td>
+</tr><tr data-group="DevSecOps">
+<td><a href="10-rollback-git.html"><strong>10 · Rollback mediante Git, pausa y reanudación</strong></a><br><small>DevSecOps · Workflow</small></td>
+<td><a href="10-rollback-git.html">html/10-rollback-git.html</a><br><a href="../png/10-rollback-git.png">png/10-rollback-git.png</a><br><a href="../svg/10-rollback-git.svg">svg/10-rollback-git.svg</a><br><a href="../src/10-rollback-git.json">src/10-rollback-git.json</a></td>
+<td><details><summary>3 archivos</summary><ul><li><code>docs/argocd.md</code></li><li><code>argocd/application-dev.yaml</code></li><li><code>.github/scripts/promote-gitops.py</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 8</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>8 referencias verificadas</small></td>
+</tr><tr data-group="Evolución arquitectónica">
+<td><a href="12-observabilidad-propuesta.html"><strong>12 · Observabilidad: estado actual y ampliación propuesta</strong></a><br><small>Evolución arquitectónica · Arquitectura</small></td>
+<td><a href="12-observabilidad-propuesta.html">html/12-observabilidad-propuesta.html</a><br><a href="../png/12-observabilidad-propuesta.png">png/12-observabilidad-propuesta.png</a><br><a href="../svg/12-observabilidad-propuesta.svg">svg/12-observabilidad-propuesta.svg</a><br><a href="../src/12-observabilidad-propuesta.json">src/12-observabilidad-propuesta.json</a></td>
+<td><details><summary>9 archivos</summary><ul><li><code>helm/sensor-service/templates/deployment.yaml</code></li><li><code>src/main/resources/application.yaml</code></li><li><code>pom.xml</code></li><li><code>PROGRESS.md</code></li><li><code>src/test/k8s/availability-probe.yaml</code></li><li><code>src/test/k8s/analyze-probe.py</code></li><li><code>docs/adr/ADR-012.md</code></li><li><code>AGENTS.md</code></li><li><code>README.md</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 3</span><span class="chip implementado">Implementado · 1</span><span class="chip propuesto">Propuesto · 5</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>13 referencias verificadas</small></td>
+</tr><tr data-group="Evolución arquitectónica">
+<td><a href="13-acceso-remoto-ngrok.html"><strong>13 · Acceso remoto propuesto mediante ngrok</strong></a><br><small>Evolución arquitectónica · Arquitectura</small></td>
+<td><a href="13-acceso-remoto-ngrok.html">html/13-acceso-remoto-ngrok.html</a><br><a href="../png/13-acceso-remoto-ngrok.png">png/13-acceso-remoto-ngrok.png</a><br><a href="../svg/13-acceso-remoto-ngrok.svg">svg/13-acceso-remoto-ngrok.svg</a><br><a href="../src/13-acceso-remoto-ngrok.json">src/13-acceso-remoto-ngrok.json</a></td>
+<td><details><summary>5 archivos</summary><ul><li><code>AGENTS.md</code></li><li><code>docs/adr/ADR-013.md</code></li><li><code>README.md</code></li><li><code>docs/kubernetes.md</code></li><li><code>helm/sensor-service/templates/service.yaml</code></li></ul></details></td>
+<td><span class="chip validado">Validado · 2</span><span class="chip propuesto">Propuesto · 3</span><span class="chip pendiente">Pendiente · 1</span></td>
+<td><span class="ok">✔ validate · deliver · check · browser-check</span><br><small>8 referencias verificadas</small></td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+<footer>
+<p>Cada HTML funciona sin conexión. Los enlaces al código apuntan a GitHub y están fijados al commit.
+"Validación automática" significa que pasaron los gates de Archify y que las referencias se verificaron contra el commit; no sustituye la revisión humana.</p>
+<p>Diagramas generados con <a href="https://github.com/tt-a1i/archify">Archify</a> (Apache-2.0).</p>
+</footer>
+<script>
+(function () {
+  var root = document.documentElement, key = 'sensor-archify-theme';
+  try { var saved = localStorage.getItem(key); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  document.getElementById('theme').addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') ? root.getAttribute('data-theme') === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next = dark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(key, next); } catch (e) {}
+  });
+  var buttons = document.querySelectorAll('[data-filter]');
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      buttons.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      document.querySelectorAll('tbody tr').forEach(function (row) {
+        row.hidden = b.dataset.filter !== '' && row.dataset.group !== b.dataset.filter;
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "12 · Observabilidad: estado actual y ampliación propuesta",
+    "output": "target/archify/12-observabilidad-propuesta.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "04-arquitectura-solucion.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": { "label": "Validado", "visible": true },
+        "frontend": { "label": "Implementado", "visible": true },
+        "messagebus": { "label": "Propuesto", "visible": true },
+        "external": { "label": "Pendiente", "visible": true }
+      }
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "api", "type": "backend", "icon": "backend",
+      "label": "API sensor-service", "sublabel": "Deployment en dev", "tag": "VALIDADO",
+      "sources": [{ "path": "helm/sensor-service/templates/deployment.yaml", "line": 41, "end_line": 43, "label": "Puertos 8080 y 8081" }]
+    },
+    {
+      "id": "health", "type": "backend", "icon": "active",
+      "label": "Actuator health :8081", "sublabel": "startup, readiness (db), liveness", "tag": "VALIDADO",
+      "sources": [
+        { "path": "src/main/resources/application.yaml", "line": 25, "end_line": 31, "label": "Grupos de salud" },
+        { "path": "helm/sensor-service/templates/deployment.yaml", "line": 56, "end_line": 70, "label": "Probes del kubelet" }
+      ]
+    },
+    {
+      "id": "metrics", "type": "frontend", "icon": "clock",
+      "label": "/actuator/prometheus", "sublabel": "Micrometer · consumo sin comprobar", "tag": "IMPLEMENTADO",
+      "sources": [
+        { "path": "pom.xml", "line": 30, "end_line": 30, "label": "Registro Prometheus" },
+        { "path": "PROGRESS.md", "line": 36, "end_line": 36, "label": "Estado" }
+      ]
+    },
+    {
+      "id": "probe", "type": "backend", "icon": "person",
+      "label": "Sonda de disponibilidad", "sublabel": "dentro del clúster + analizador", "tag": "VALIDADO",
+      "sources": [
+        { "path": "src/test/k8s/availability-probe.yaml", "line": 1, "end_line": 9, "label": "Sonda" },
+        { "path": "src/test/k8s/analyze-probe.py", "line": 1, "end_line": 10, "label": "Analizador" }
+      ]
+    },
+    {
+      "id": "prometheus", "type": "messagebus", "icon": "database",
+      "label": "Prometheus", "sublabel": "scrape del puerto 8081", "tag": "PROPUESTO",
+      "sources": [
+        { "path": "docs/adr/ADR-012.md", "line": 11, "end_line": 15, "label": "ADR-012" },
+        { "path": "AGENTS.md", "line": 51, "end_line": 51, "label": "Ampliación" }
+      ]
+    },
+    {
+      "id": "grafana", "type": "messagebus", "icon": "frontend",
+      "label": "Grafana", "sublabel": "acceso local protegido", "tag": "PROPUESTO",
+      "sources": [{ "path": "AGENTS.md", "line": 51, "end_line": 51, "label": "Ampliación" }]
+    },
+    {
+      "id": "metrics_server", "type": "messagebus", "icon": "clock",
+      "label": "Metrics Server", "sublabel": "uso de CPU por Pod", "tag": "PROPUESTO",
+      "sources": [{ "path": "README.md", "line": 107, "end_line": 107, "label": "Ampliaciones" }]
+    },
+    {
+      "id": "hpa", "type": "messagebus", "icon": "decision",
+      "label": "HPA", "sublabel": "2 a 4 réplicas por CPU", "tag": "PROPUESTO",
+      "sources": [{ "path": "AGENTS.md", "line": 51, "end_line": 51, "label": "HPA opcional" }]
+    },
+    {
+      "id": "k6", "type": "messagebus", "icon": "start",
+      "label": "k6", "sublabel": "pruebas de carga tras el MVP", "tag": "PROPUESTO",
+      "sources": [{ "path": "AGENTS.md", "line": 51, "end_line": 51, "label": "Carga" }]
+    }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Implementado y validado", "wraps": ["api", "health", "metrics", "probe"] },
+    { "kind": "region", "label": "Ampliación propuesta · sin instalar", "wraps": ["prometheus", "grafana", "metrics_server", "hpa", "k6"] }
+  ],
+  "connections": [
+    { "from": "health", "to": "api", "label": "probes del kubelet", "variant": "emphasis" },
+    { "from": "probe", "to": "api", "label": "GET cada 250 ms", "variant": "emphasis" },
+    { "from": "prometheus", "to": "metrics", "label": "scrape", "variant": "dashed" },
+    { "from": "grafana", "to": "prometheus", "label": "PromQL", "variant": "dashed" },
+    { "from": "metrics_server", "to": "hpa", "label": "CPU", "variant": "dashed" },
+    { "from": "hpa", "to": "api", "label": "escala 2-4", "variant": "dashed" },
+    { "from": "k6", "to": "api", "label": "carga", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Lo que existe hoy", "items": ["Probes de Actuator validadas en dev", "Sonda en el clúster: 2.624 solicitudes sin fallos en U2–U4", "Logs del contenedor revisados durante las actualizaciones"] },
+    { "dot": "orange", "title": "Propuesto, no instalado", "items": ["Prometheus, Grafana, Metrics Server, HPA y k6 son ampliaciones opcionales", "Requests de CPU ya definidos: 100m en dev, 200m en prod", "Con HPA, las réplicas fijas no deben competir con el escalado"] },
+    { "dot": "rose", "title": "Seguridad", "items": ["Métricas y consolas nunca se exponen a Internet", "Acceso solo local y protegido"] }
+  ]
+}

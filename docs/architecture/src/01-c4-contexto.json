@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "1 · C4 Contexto — Sensor Service",
+    "output": "target/archify/01-c4-contexto.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": { "label": "Validado", "visible": true },
+        "frontend": { "label": "Implementado", "visible": true },
+        "messagebus": { "label": "Propuesto", "visible": true },
+        "external": { "label": "Pendiente", "visible": true }
+      }
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "developer",
+      "type": "backend",
+      "icon": "person",
+      "label": "Desarrollador",
+      "sublabel": "Issue, rama, PR y merge",
+      "tag": "VALIDADO",
+      "explanation": "Trabaja con Conventional Commits y PR revisados hacia main. La rama main está protegida y exige los checks Validate y Build and scan.",
+      "sources": [{ "path": "AGENTS.md", "line": 70, "end_line": 72, "label": "Flujo Git" }]
+    },
+    {
+      "id": "api_user",
+      "type": "backend",
+      "icon": "person",
+      "label": "Usuario de la API (local)",
+      "sublabel": "Swagger UI o cliente REST",
+      "tag": "VALIDADO",
+      "sources": [{ "path": "docs/kubernetes.md", "line": 66, "end_line": 77, "label": "Acceso local" }]
+    },
+    {
+      "id": "teacher",
+      "type": "messagebus",
+      "icon": "person",
+      "label": "Profesor evaluador",
+      "sublabel": "acceso remoto",
+      "tag": "PROPUESTO",
+      "explanation": "El acceso remoto mediante ngrok es una propuesta (ADR-013). Requiere proteger antes la API con autenticación o una política de acceso.",
+      "sources": [{ "path": "docs/adr/ADR-013.md", "line": 1, "end_line": 15, "label": "ADR-013 ngrok" }]
+    },
+    {
+      "id": "sensor_service",
+      "type": "backend",
+      "icon": "backend",
+      "label": "Sensor Service",
+      "sublabel": "API REST de mediciones IoT simuladas",
+      "tag": "VALIDADO",
+      "explanation": "Registra mediciones de sensores simulados y consulta su historial. Genera una alerta cuando la temperatura es estrictamente mayor que 40 °C. No usa dispositivos físicos.",
+      "sources": [
+        { "path": "src/main/java/co/edu/demo/sensor/api/MeasurementController.java", "line": 9, "end_line": 23, "label": "API de mediciones" },
+        { "path": "src/main/java/co/edu/demo/sensor/domain/TemperaturePolicy.java", "line": 2, "end_line": 6, "label": "Regla > 40 °C" }
+      ]
+    },
+    {
+      "id": "github",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "GitHub",
+      "sublabel": "repositorio, Actions y GHCR",
+      "tag": "VALIDADO",
+      "explanation": "Repositorio público jefer10/sensor-service. GitHub Actions construye, prueba y publica la imagen en GHCR; el job Promote to GitOps escribe la rama gitops.",
+      "sources": [
+        { "path": ".github/workflows/ci.yml", "line": 1, "end_line": 22, "label": "Workflow CI" },
+        { "path": ".github/workflows/ci.yml", "line": 408, "end_line": 418, "label": "Promote to GitOps" }
+      ]
+    },
+    {
+      "id": "sonar",
+      "type": "backend",
+      "icon": "security",
+      "label": "SonarQube Cloud",
+      "sublabel": "Quality Gate y gate global",
+      "tag": "VALIDADO",
+      "sources": [
+        { "path": "pom.xml", "line": 14, "end_line": 21, "label": "Proyecto Sonar" },
+        { "path": ".github/workflows/ci.yml", "line": 120, "end_line": 138, "label": "Gates Sonar" }
+      ]
+    },
+    {
+      "id": "cluster",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "Kubernetes local + ArgoCD",
+      "sublabel": "Docker Desktop, un nodo",
+      "tag": "VALIDADO",
+      "explanation": "ArgoCD v3.6.4 consulta la rama gitops con una conexión saliente y sincroniza el chart en el namespace dev. CI no tiene acceso ni credenciales del clúster.",
+      "sources": [
+        { "path": "argocd/application-dev.yaml", "line": 10, "end_line": 31, "label": "Application dev" },
+        { "path": "docs/argocd.md", "line": 139, "end_line": 139, "label": "Sin acceso de CI" }
+      ]
+    }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "GitHub (nube)", "wraps": ["github"] },
+    { "kind": "region", "label": "PC del estudiante", "wraps": ["cluster", "sensor_service"] }
+  ],
+  "connections": [
+    { "from": "developer", "to": "github", "label": "push y PR a main", "variant": "emphasis" },
+    { "from": "github", "to": "sonar", "label": "análisis en main" },
+    { "from": "cluster", "to": "github", "label": "lee rama gitops (saliente)", "variant": "security" },
+    { "from": "cluster", "to": "sensor_service", "label": "despliega por digest", "variant": "emphasis" },
+    { "from": "api_user", "to": "sensor_service", "label": "REST · port-forward 127.0.0.1:8090" },
+    { "from": "teacher", "to": "sensor_service", "label": "HTTPS vía ngrok (propuesto)", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Alcance del sistema", "items": ["Mediciones IoT simuladas: no hay sensores físicos", "Contratos: POST y GET /api/v1/sensors/{sensorId}/measurements y GET /api/version", "Alerta solo con temperatura > 40 °C (regresiones 39,9, 40 y 40,1)"] },
+    { "dot": "rose", "title": "Fronteras de confianza", "items": ["GitHub Actions no se conecta al clúster: ArgoCD consulta Git", "El clúster y la API dependen de que el PC esté encendido", "No se declara alta disponibilidad"] },
+    { "dot": "orange", "title": "Convención de estado", "items": ["Verde: validado con evidencia", "Azul: implementado sin validar", "Naranja: propuesto", "Gris: pendiente"] }
+  ]
+}

@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-09 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Kubernetes, Helm y ArgoCD. Etapas 1 a 4 integradas (PR #10 a #17). **Etapa 4 validada** y **terminación ordenada validada**: 0 solicitudes fallidas en tres actualizaciones entre versiones con `preStop`, incluido un rollback. Antes hubo 2,57 s y 3,16 s sin respuesta. Pendiente: confirmación del cambio de la contraseña de ArgoCD. **Fase 5 (documentación visual)** iniciada el 2026-12-09: MkDocs retirado por decisión del usuario ([ADR-020](docs/adr/ADR-020.md)). Siguiente: investigación de Archify, diagramas interactivos y portal estático en GitHub Pages.
+- **Fase actual** Kubernetes, Helm y ArgoCD. Etapas 1 a 4 integradas (PR #10 a #17). **Etapa 4 validada** y **terminación ordenada validada**: 0 solicitudes fallidas en tres actualizaciones entre versiones con `preStop`, incluido un rollback. Antes hubo 2,57 s y 3,16 s sin respuesta. Pendiente: confirmación del cambio de la contraseña de ArgoCD. **Fase 5 (documentación visual)** iniciada el 2026-12-09: MkDocs retirado por decisión del usuario ([ADR-020](docs/adr/ADR-020.md)). PR #19 integrado (`1000876`) sin disparar CI ni promoción. Archify v3.3.5 instalado y verificado ([ADR-014](docs/adr/ADR-014.md)); 13 vistas generadas, validadas y aprobadas por el usuario; revisión visual definitiva aprobada el 2026-12-09; incorporadas a `docs/architecture/` en la rama `docs/archify-diagramas`, pendientes de la integración del PR. Siguiente: portal estático en GitHub Pages.
 - **Estado general** El usuario validó el cierre de CI, DevSecOps y *Build Once* ([ADR-019](docs/adr/ADR-019.md)), integrado en `main` con el PR #9 (`9f972f0`). Línea base aprobada: [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) sobre `59eed72`, 25 pruebas Java, 70 pruebas Python, PIT aprobado, SonarQube con 99,6 % de cobertura global, 0 vulnerabilidades y seguridad A, Trivy sin hallazgos bloqueantes. Imagen `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
@@ -32,7 +32,7 @@
 | SonarQube Cloud | COMPLETADO Y VALIDADO | Análisis `e39cae87-33f1-46a5-aa97-2b1424502615` sobre `59eed72`: Quality Gate OK, cobertura global 99,6 %, 0 vulnerabilidades, seguridad A, duplicación 0 %. Los 7 hallazgos de la fase de calidad figuran como FIXED |
 | MkDocs local | RETIRADO | Validado antes con `mkdocs build --strict`. Retirado el 2026-12-09 por decisión del usuario ([ADR-020](docs/adr/ADR-020.md)). Se conservan los Markdown y los ADR |
 | GitHub Pages | PENDIENTE | Pages no está habilitado y `PAGES_ENABLED` no existe (verificado el 2026-12-09). El workflow `Documentation` bloquea la publicación hasta que exista el portal estático |
-| Archify | PENDIENTE | Se recibieron dos imágenes de referencia, correspondientes al despliegue objetivo y a las capas del microservicio. Falta generar y validar los diagramas interactivos desde el código |
+| Archify | IMPLEMENTADO SIN VALIDAR | v3.3.5 verificado e instalado ([ADR-014](docs/adr/ADR-014.md)). 13 vistas desde el commit `1000876`, con gates de Archify y referencias al repositorio aprobados, organización y validaciones aprobadas por el usuario y estructura definitiva preparada en [`docs/architecture/`](docs/architecture/README.md). Revisión visual definitiva aprobada. Falta la integración del PR |
 | Observabilidad | EN PROGRESO | Readiness de Actuator validada. Endpoint de métricas configurado, pendiente comprobar su consumo. Prometheus, Grafana, Metrics Server, HPA y k6 pendientes |
 | ngrok y video | PENDIENTE | Se requieren autorización para el túnel, protección de la API, URL verificable y evidencia del despliegue |
 
@@ -575,11 +575,57 @@ El usuario aprobó el cierre técnico de CI/CD (PR #16, #17 y #18 integrados; `g
 - **Sin promoción innecesaria.** El PR solo modifica rutas incluidas en `paths-ignore` del push de `ci.yml` (`docs/**`, Markdown de la raíz, `mkdocs.yml`, `requirements-docs.*` y `pages.yml`). Por eso no se tocan `ci.yml` ni `.gitignore`, cuyas entradas de MkDocs quedan sin efecto: cambiarlas dispararía CI, una imagen nueva y su promoción a `gitops`. El PR sí ejecuta `Validate` y `Build and scan` sin publicar, porque los PR no filtran rutas.
 - **Conservado** todos los Markdown, ADR, guías, evidencias y el registro histórico de la validación de MkDocs.
 
+## Fase 5. Archify y diagramas interactivos (2026-12-09)
+
+**PR #19.** Integrado con squash en `main` como `1000876` tras la aprobación del usuario. `Validate`, `Build and scan` y `Dev image build` aprobados en el [run 48231499815](https://github.com/jefer10/sensor-service/actions/runs/48231499815). Tras el merge no hubo run de CI sobre `1000876`, `Documentation` quedó `skipped` y `gitops` siguió en `b1f708b`. La rama `chore/remove-mkdocs` se conserva.
+
+**Instalación de Archify** ([ADR-014](docs/adr/ADR-014.md)):
+
+| Paso | Resultado |
+| --- | --- |
+| Versión | v3.3.5, commit `9045d28`, firmado y verificado por GitHub |
+| Descarga | `archify.zip`, SHA-256 `9bd02384…3277`, igual al digest publicado |
+| Inspección | 511 entradas, una raíz `archify/`, sin rutas peligrosas ni enlaces simbólicos |
+| Comparación con el commit | 510 archivos idénticos. `package.json` reducido (sin `scripts` ni `devDependencies`). 160 archivos de desarrollo omitidos |
+| Instalación | `~/.claude/skills/archify`, fuera del repositorio. Sin `archify-pr`, sin `npm install`. Codex no instalado |
+| `doctor` | 28 componentes `[ok]`, sin red y sin archivos de estado |
+
+**Generación.** 13 vistas en `target/archify/` (ignorado por Git), desde el commit `10008760b8a73530084fdd9b8f8d47b96cef67b2`. Cada vista tiene fuente JSON en `src/`, HTML autocontenido, exportación SVG en tema claro en `svg/` y PNG a doble resolución en `png/` (Chrome sin interfaz, sin red), y el índice local `target/archify/index.html` las reúne.
+
+- **Gates.** `finalize --repo-root . --quality showcase` aprobó validate, deliver, check y browser-check en las 13 vistas, con 143 referencias de código verificadas contra el commit.
+- **Correcciones.** Por los gates: las vistas 8 y 9 necesitaron más espacio entre mensajes y notas, y la vista 4 medía 1506 px y se recompuso a mano a 1240 px. Por la revisión visual de las capturas: la vista 13 tenía un cruce de líneas y se reubicó; la 3 se reordenó de arriba abajo (api, application, domain e infrastructure); en la 5, Prod simulado quedó fuera del nodo y sin flecha, porque no está desplegado; la 11 se recompuso con PostgreSQL al centro; en la 8 y la 9 la leyenda renombró el trazo discontinuo, que Archify rotula como traza asíncrona, para no presentar SIGKILL ni la comprobación manual como asíncronos. Ninguna corrección eliminó nodos ni fuentes; la vista 5 movió el vínculo del operador con ArgoCD a una ficha.
+- **Estados.** Verde validado, azul implementado, naranja propuesto y gris pendiente. Prometheus, Grafana, Metrics Server, HPA, k6 y ngrok figuran como propuestos. La autenticación previa a ngrok y el portal de Pages figuran como pendientes. La fase `Failed` del Pod saliente figura como pendiente, sin causa atribuida.
+- **Revisión visual.** Capturas 1440×900 de las 13 vistas revisadas, con `visual-check` sin diagnósticos.
+- **Seguridad de los HTML.** Barrido de los 13 HTML, el índice y los 13 SVG sin hallazgos: sin credenciales, tokens, correos, nombre de usuario ni rutas locales. No cargan recursos externos: solo contienen el enlace de atribución de Archify, enlaces a GitHub fijados al commit y textos de licencia.
+
+**Aprobación.** El usuario aprobó la organización y las validaciones técnicas de las 13 vistas el 2026-12-09 y pidió un ZIP para la revisión visual definitiva y la estructura en `docs/architecture/`.
+
+**Estructura definitiva** ([catálogo](docs/architecture/README.md)), sin commit en la rama `docs/archify-diagramas`:
+
+| Carpeta | Contenido | Tamaño |
+| --- | --- | --- |
+| `html/` | `index.html` y las 13 vistas, en la misma carpeta para conservar la navegación relativa | 12,4 MB |
+| `src/` | 13 fuentes JSON y `validation.json` (gates, referencias, commit y SHA-256, sin rutas locales) | 98 KB |
+| `svg/` | 13 exportaciones en tema claro | 2,6 MB |
+| `png/` | 13 imágenes al doble de resolución, sin metadatos de texto | 1,8 MB |
+| `tools/` | `build-index.py` (índice y comprobación de SHA-256) y `export-png.sh` | 13 KB |
+
+- **Integridad.** Las 13 fuentes y los 13 HTML coinciden con el SHA-256 de su último recibo de `finalize`. Un `.gitattributes` propio de la carpeta (`* -text`) evita que Git convierta los finales de línea y cambie esos bytes.
+- **Enlaces.** 76 enlaces relativos de los HTML, sin rotos. Los enlaces de `README.md`, `docs/architecture/README.md` e `index.md` tampoco tienen rotos.
+- **Sin conexión.** Los 14 HTML se abrieron en Chrome sin interfaz con la red bloqueada: todas las vistas se dibujaron y las capturas del índice y de las vistas 4, 12 y 13 se revisaron.
+- **Seguridad.** Barrido de los 46 archivos de texto sin hallazgos. Los PNG no tienen metadatos de texto.
+- **Tamaño.** 16,9 MB en disco, y 2,0 MiB en un repositorio de prueba tras `git gc`, porque los 13 HTML comparten el visor de Archify y Git los comprime por deltas. El repositorio ocupa hoy 0,9 MiB en objetos. SonarQube Cloud solo analiza `pom.xml`, `src/` y `.github/` (consulta a su API el 2026-12-09), así que los HTML no afectan la duplicación ni la cobertura.
+- **ZIP de revisión.** `target/revision/sensor-service-arquitectura-1000876.zip`, fuera de Git: 55 archivos (README, índice, 13 HTML, 13 JSON más `validation.json`, 13 SVG y 13 PNG), 6.038.868 bytes (16.898.193 sin comprimir). SHA-256 `c091c0cd5e3a6690310ca75aa4fb785892dd349e2da8a92b2853c134c29b738c`.
+
+**Revisión visual definitiva.** Aprobada por el usuario el 2026-12-09 tras revisar el ZIP.
+
+**Pendiente.** Integrar el PR de la rama `docs/archify-diagramas`, que solo toca rutas de `paths-ignore` y no dispara CI ni promoción, con aprobación explícita del usuario.
+
 ## Orden restante
 
 1. Confirmar el cambio de la contraseña de ArgoCD y eliminar `argocd-initial-admin-secret` (pendiente de confirmación del usuario).
 2. Investigar la fase `Failed` del Pod saliente durante los rolling updates con eventos, logs y códigos de terminación, sin cambiar infraestructura antes de demostrar la causa.
-3. Instalar Archify fijado tras revisarlo, generar y revisar los diagramas interactivos, implementar el portal estático y, con autorización, publicarlo en Pages y verificar el enlace del README.
+3. Integrar, con aprobación explícita, el PR de los 13 diagramas en `docs/architecture/`, implementar el portal estático y, con autorización, publicarlo en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
 
 ## Comandos para continuar

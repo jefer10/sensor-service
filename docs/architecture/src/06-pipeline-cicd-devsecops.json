@@ -1,0 +1,116 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "6 · Pipeline CI/CD y DevSecOps (ci.yml)",
+    "output": "target/archify/06-pipeline-cicd-devsecops.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "04-arquitectura-solucion.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": { "label": "Validado", "visible": true },
+        "frontend": { "label": "Implementado", "visible": true },
+        "messagebus": { "label": "Propuesto", "visible": true },
+        "external": { "label": "Pendiente", "visible": true }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "trigger", "label": "Disparador" },
+    { "id": "validate", "label": "Job Validate" },
+    { "id": "build", "label": "Job Build and scan" },
+    { "id": "release", "label": "Publicación y GitOps" },
+    { "id": "stop", "label": "Bloqueo", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "ph_ci", "label": "Integración continua", "fromCol": 0, "toCol": 2 },
+    { "id": "ph_gates", "label": "Gates de publicación", "fromCol": 3, "toCol": 4, "variant": "emphasis" },
+    { "id": "ph_cd", "label": "Entrega", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["push", "maven", "checks", "sonar", "image", "scan", "publish", "promote"],
+  "nodes": [
+    {
+      "id": "push", "lane": "trigger", "col": 0, "type": "backend", "icon": "start",
+      "label": "PR o push a main", "sublabel": "paths-ignore para docs", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/workflows/ci.yml", "line": 3, "end_line": 22, "label": "Disparadores" }]
+    },
+    {
+      "id": "maven", "lane": "validate", "col": 1, "type": "backend", "icon": "success",
+      "label": "mvn clean verify", "sublabel": "Surefire, Failsafe, JaCoCo ≥80 %", "tag": "VALIDADO",
+      "sources": [
+        { "path": ".github/workflows/ci.yml", "line": 53, "end_line": 80, "label": "Verify y JAR" },
+        { "path": "pom.xml", "line": 56, "end_line": 73, "label": "JaCoCo" }
+      ]
+    },
+    {
+      "id": "checks", "lane": "validate", "col": 2, "type": "backend", "icon": "security",
+      "label": "PIT, pytest, Helm, Trivy fs", "sublabel": "mutación ≥80 % · cobertura ≥80 %", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/workflows/ci.yml", "line": 81, "end_line": 119, "label": "Gates en Validate" }]
+    },
+    {
+      "id": "sonar", "lane": "validate", "col": 3, "type": "backend", "icon": "security",
+      "label": "SonarQube QG + gate global", "sublabel": "solo push en main", "tag": "VALIDADO",
+      "sources": [
+        { "path": ".github/workflows/ci.yml", "line": 120, "end_line": 138, "label": "Sonar" },
+        { "path": ".github/scripts/sonar-overall-gate.py", "line": 1, "end_line": 6, "label": "Gate global" }
+      ]
+    },
+    {
+      "id": "image", "lane": "build", "col": 3, "type": "backend", "icon": "backend",
+      "label": "Dockerfile.ci", "sublabel": "JAR verificado por SHA-256", "tag": "VALIDADO",
+      "sources": [
+        { "path": ".github/workflows/ci.yml", "line": 195, "end_line": 223, "label": "Build Once" },
+        { "path": "Dockerfile.ci", "line": 13, "end_line": 16, "label": "sha256sum --check" }
+      ]
+    },
+    {
+      "id": "scan", "lane": "build", "col": 4, "type": "backend", "icon": "security",
+      "label": "Smoke test + Trivy imagen", "sublabel": "crítico o secreto bloquea", "tag": "VALIDADO",
+      "sources": [
+        { "path": ".github/workflows/ci.yml", "line": 224, "end_line": 238, "label": "Smoke y Trivy" },
+        { "path": ".github/scripts/trivy-report.py", "line": 55, "end_line": 58, "label": "Regla de bloqueo" }
+      ]
+    },
+    {
+      "id": "publish", "lane": "release", "col": 4, "type": "backend", "icon": "database",
+      "label": "Publish to GHCR", "sublabel": "tag SHA + digest verificado", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/workflows/ci.yml", "line": 316, "end_line": 371, "label": "Publish" }]
+    },
+    {
+      "id": "promote", "lane": "release", "col": 5, "type": "backend", "icon": "flag",
+      "label": "Promote to GitOps", "sublabel": "parche Helm + commit en gitops", "tag": "VALIDADO",
+      "sources": [
+        { "path": ".github/workflows/ci.yml", "line": 373, "end_line": 418, "label": "Patch y promoción" },
+        { "path": ".github/workflows/ci.yml", "line": 419, "end_line": 452, "label": "contents: write" }
+      ]
+    },
+    {
+      "id": "fail", "lane": "stop", "col": 2, "type": "backend", "icon": "failure",
+      "label": "Gate en rojo", "sublabel": "no hay imagen ni promoción", "tag": "VALIDADO",
+      "sources": [{ "path": "PROGRESS.md", "line": 30, "end_line": 30, "label": "Bloqueos registrados" }]
+    }
+  ],
+  "edges": [
+    { "from": "push", "to": "maven", "variant": "emphasis" },
+    { "from": "maven", "to": "checks" },
+    { "from": "checks", "to": "sonar" },
+    { "from": "sonar", "to": "image", "label": "needs: validate", "variant": "emphasis" },
+    { "from": "image", "to": "scan" },
+    { "from": "scan", "to": "publish", "label": "main + RELEASE_ENABLED", "variant": "emphasis" },
+    { "from": "publish", "to": "promote", "label": "GITOPS_ENABLED", "variant": "emphasis" },
+    { "from": "checks", "to": "fail", "label": "falla", "variant": "security", "role": "error" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Gates exigidos antes de publicar", "items": ["Pruebas Java y Python, JaCoCo ≥80 % global y dominio, PIT ≥80 %", "SonarQube Quality Gate y gate global: cobertura ≥80 %, 0 vulnerabilidades, seguridad A", "Helm lint/template y Trivy sin críticos ni secretos"] },
+    { "dot": "cyan", "title": "Pull requests", "items": ["Validan con permisos de lectura y sin SONAR_TOKEN", "Build and scan corre, pero no se publica ni se promueve", "Acciones fijadas por SHA completo"] },
+    { "dot": "rose", "title": "Evidencia", "items": ["Run 48191451452: imagen sha256:f09021d0…0eb41", "Run 48221387259: primera promoción automática (Etapa 4)"] }
+  ]
+}

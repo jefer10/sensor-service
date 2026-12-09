@@ -1,0 +1,400 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "3 · C4 Componentes — API por capas",
+    "output": "target/archify/03-c4-componentes.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "02-c4-contenedores.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Validado",
+          "visible": true
+        },
+        "frontend": {
+          "label": "Implementado",
+          "visible": true
+        },
+        "messagebus": {
+          "label": "Propuesto",
+          "visible": true
+        },
+        "external": {
+          "label": "Pendiente",
+          "visible": true
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "backend",
+      "icon": "person",
+      "label": "Cliente HTTP",
+      "sublabel": "REST o Swagger UI",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "docs/kubernetes.md",
+          "line": 70,
+          "end_line": 77,
+          "label": "Pruebas REST"
+        }
+      ],
+      "pos": [
+        300,
+        40
+      ],
+      "size": [
+        180,
+        72
+      ]
+    },
+    {
+      "id": "controller",
+      "type": "backend",
+      "icon": "backend",
+      "label": "MeasurementController",
+      "sublabel": "POST y GET /api/v1/sensors/{sensorId}/measurements",
+      "tag": "VALIDADO",
+      "explanation": "Valida sensorId con [A-Za-z0-9_-]{1,64}, temperatura entre -80 y 100 y humedad entre 0 y 100 antes de delegar en el servicio. Responde 201 al registrar.",
+      "sources": [
+        {
+          "path": "src/main/java/co/edu/demo/sensor/api/MeasurementController.java",
+          "line": 9,
+          "end_line": 23,
+          "label": "Contrato y validación"
+        }
+      ],
+      "pos": [
+        140,
+        200
+      ],
+      "size": [
+        300,
+        72
+      ]
+    },
+    {
+      "id": "version",
+      "type": "backend",
+      "icon": "backend",
+      "label": "VersionController",
+      "sublabel": "GET /api/version · no-store",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "src/main/java/co/edu/demo/sensor/api/VersionController.java",
+          "line": 8,
+          "end_line": 18,
+          "label": "Versión y commit"
+        }
+      ],
+      "pos": [
+        520,
+        200
+      ],
+      "size": [
+        200,
+        72
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "icon": "backend",
+      "label": "MeasurementService",
+      "sublabel": "caso de uso · recordedAt en µs",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "src/main/java/co/edu/demo/sensor/application/MeasurementService.java",
+          "line": 8,
+          "end_line": 21,
+          "label": "Caso de uso"
+        }
+      ],
+      "pos": [
+        140,
+        370
+      ],
+      "size": [
+        220,
+        72
+      ]
+    },
+    {
+      "id": "port",
+      "type": "backend",
+      "icon": "neutral",
+      "label": "MeasurementRepository",
+      "sublabel": "puerto: save() y latest()",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "src/main/java/co/edu/demo/sensor/application/MeasurementRepository.java",
+          "line": 3,
+          "end_line": 6,
+          "label": "Puerto"
+        }
+      ],
+      "pos": [
+        520,
+        370
+      ],
+      "size": [
+        220,
+        72
+      ]
+    },
+    {
+      "id": "policy",
+      "type": "backend",
+      "icon": "decision",
+      "label": "TemperaturePolicy",
+      "sublabel": "alerta si temperatura > 40 °C",
+      "tag": "VALIDADO",
+      "explanation": "Regla de dominio sin dependencias de Spring ni JDBC. Las regresiones de 39,9, 40 y 40,1 °C y PIT (umbral de mutación del 80 %) la protegen.",
+      "sources": [
+        {
+          "path": "src/main/java/co/edu/demo/sensor/domain/TemperaturePolicy.java",
+          "line": 1,
+          "end_line": 6,
+          "label": "Regla de dominio"
+        },
+        {
+          "path": "pom.xml",
+          "line": 74,
+          "end_line": 74,
+          "label": "PIT sobre dominio"
+        }
+      ],
+      "pos": [
+        140,
+        540
+      ],
+      "size": [
+        220,
+        72
+      ]
+    },
+    {
+      "id": "jdbc",
+      "type": "backend",
+      "icon": "database",
+      "label": "JdbcMeasurementRepository",
+      "sublabel": "adaptador · SQL parametrizado",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "src/main/java/co/edu/demo/sensor/infrastructure/JdbcMeasurementRepository.java",
+          "line": 10,
+          "end_line": 23,
+          "label": "Adaptador JDBC"
+        }
+      ],
+      "pos": [
+        520,
+        540
+      ],
+      "size": [
+        240,
+        72
+      ]
+    },
+    {
+      "id": "db",
+      "type": "backend",
+      "icon": "database",
+      "label": "PostgreSQL",
+      "sublabel": "tabla measurements + restricciones",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "src/main/resources/schema.sql",
+          "line": 1,
+          "end_line": 9,
+          "label": "Esquema"
+        }
+      ],
+      "pos": [
+        520,
+        710
+      ],
+      "size": [
+        240,
+        72
+      ]
+    },
+    {
+      "id": "actuator",
+      "type": "backend",
+      "icon": "active",
+      "label": "Actuator :8081",
+      "sublabel": "health, readiness (incluye db), liveness",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "src/main/resources/application.yaml",
+          "line": 18,
+          "end_line": 31,
+          "label": "Management"
+        }
+      ],
+      "pos": [
+        880,
+        710
+      ],
+      "size": [
+        260,
+        72
+      ]
+    },
+    {
+      "id": "prometheus_endpoint",
+      "type": "frontend",
+      "icon": "clock",
+      "label": "/actuator/prometheus",
+      "sublabel": "Micrometer · sin consumidor todavía",
+      "tag": "IMPLEMENTADO",
+      "sources": [
+        {
+          "path": "pom.xml",
+          "line": 30,
+          "end_line": 30,
+          "label": "micrometer-registry-prometheus"
+        },
+        {
+          "path": "src/main/resources/application.yaml",
+          "line": 24,
+          "end_line": 24,
+          "label": "Exposición"
+        }
+      ],
+      "pos": [
+        880,
+        540
+      ],
+      "size": [
+        240,
+        72
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "api · HTTP, contratos y validación",
+      "wraps": [
+        "controller",
+        "version"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "application · casos de uso y puerto",
+      "wraps": [
+        "service",
+        "port"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "domain · sin Spring ni JDBC",
+      "wraps": [
+        "policy"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "infrastructure · adaptador",
+      "wraps": [
+        "jdbc"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "client",
+      "to": "controller",
+      "label": "JSON validado",
+      "variant": "emphasis"
+    },
+    {
+      "from": "client",
+      "to": "version",
+      "label": "GET versión"
+    },
+    {
+      "from": "controller",
+      "to": "service",
+      "label": "record() / latest()",
+      "variant": "emphasis"
+    },
+    {
+      "from": "service",
+      "to": "policy",
+      "label": "isAlert(t)"
+    },
+    {
+      "from": "service",
+      "to": "port",
+      "label": "save() / latest()",
+      "variant": "emphasis"
+    },
+    {
+      "from": "jdbc",
+      "to": "port",
+      "label": "implementa",
+      "variant": "dashed"
+    },
+    {
+      "from": "jdbc",
+      "to": "db",
+      "label": "INSERT / SELECT LIMIT 100",
+      "variant": "emphasis"
+    },
+    {
+      "from": "actuator",
+      "to": "db",
+      "label": "readiness db"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Dirección de dependencias",
+      "items": [
+        "api → application → domain",
+        "infrastructure implementa el puerto de application (ADR-001)",
+        "El servicio es stateless: el estado vive en PostgreSQL"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Pruebas que lo respaldan",
+      "items": [
+        "JUnit y Mockito en dominio y aplicación",
+        "MockMvc en contratos y errores HTTP 400",
+        "Testcontainers con PostgreSQL real (Failsafe *IT)"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Convención de estado",
+      "items": [
+        "Verde validado · Azul implementado · Naranja propuesto · Gris pendiente"
+      ]
+    }
+  ]
+}

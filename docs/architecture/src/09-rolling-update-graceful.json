@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "9 · Rolling Update, preStop y Graceful Shutdown",
+    "output": "target/archify/09-rolling-update-graceful.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "05-despliegue-kubernetes.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "emphasis": {
+          "label": "Paso principal"
+        },
+        "return": {
+          "label": "Respuesta"
+        },
+        "security": {
+          "label": "Señal o retiro de tráfico"
+        },
+        "dashed": {
+          "label": "Condicional"
+        },
+        "default": {
+          "label": "Mensaje"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "deploy",
+      "type": "backend",
+      "icon": "backend",
+      "label": "Deployment",
+      "sublabel": "maxSurge 1 · maxUnavailable 0",
+      "sources": [
+        {
+          "path": "helm/sensor-service/values.yaml",
+          "line": 18,
+          "end_line": 21,
+          "label": "rollingUpdate"
+        }
+      ]
+    },
+    {
+      "id": "podnew",
+      "type": "backend",
+      "icon": "start",
+      "label": "Pod nuevo",
+      "sublabel": "imagen nueva por digest",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/deployment.yaml",
+          "line": 56,
+          "end_line": 70,
+          "label": "Probes"
+        }
+      ]
+    },
+    {
+      "id": "kubelet",
+      "type": "backend",
+      "icon": "clock",
+      "label": "kubelet",
+      "sublabel": "probes y terminación",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/deployment.yaml",
+          "line": 27,
+          "end_line": 28,
+          "label": "Plazo 40 s"
+        }
+      ]
+    },
+    {
+      "id": "endpoints",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "Service / EndpointSlice",
+      "sublabel": "ClusterIP :8080",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/service.yaml",
+          "line": 1,
+          "end_line": 10,
+          "label": "Service"
+        }
+      ]
+    },
+    {
+      "id": "podold",
+      "type": "backend",
+      "icon": "stop",
+      "label": "Pod saliente",
+      "sublabel": "Spring Boot graceful",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/deployment.yaml",
+          "line": 71,
+          "end_line": 75,
+          "label": "preStop sleep"
+        },
+        {
+          "path": "src/main/resources/application.yaml",
+          "line": 1,
+          "end_line": 10,
+          "label": "shutdown: graceful"
+        }
+      ]
+    },
+    {
+      "id": "probe",
+      "type": "backend",
+      "icon": "person",
+      "label": "Sonda en el clúster",
+      "sublabel": "curl cada 250 ms",
+      "sources": [
+        {
+          "path": "src/test/k8s/availability-probe.yaml",
+          "line": 1,
+          "end_line": 9,
+          "label": "Sonda"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 268,
+      "label": "Surge: el Pod nuevo entra"
+    },
+    {
+      "from": 276,
+      "to": 474,
+      "label": "Retiro del endpoint + preStop"
+    },
+    {
+      "from": 482,
+      "to": 566,
+      "label": "Cierre ordenado"
+    }
+  ],
+  "messages": [
+    {
+      "id": "r1",
+      "from": "deploy",
+      "to": "podnew",
+      "y": 170,
+      "label": "crea Pod (maxSurge 1)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r2",
+      "from": "kubelet",
+      "to": "podnew",
+      "y": 198,
+      "label": "readiness :8081 cada 5 s"
+    },
+    {
+      "id": "r3",
+      "from": "podnew",
+      "to": "kubelet",
+      "y": 226,
+      "label": "UP (incluye la base)",
+      "variant": "return"
+    },
+    {
+      "id": "r4",
+      "from": "kubelet",
+      "to": "endpoints",
+      "y": 254,
+      "label": "Ready: endpoint agregado",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r5",
+      "from": "deploy",
+      "to": "kubelet",
+      "y": 290,
+      "label": "termina el Pod saliente"
+    },
+    {
+      "id": "r6",
+      "from": "kubelet",
+      "to": "endpoints",
+      "y": 318,
+      "label": "saliente: terminating",
+      "variant": "security",
+      "note": "En U2–U4, en el mismo segundo de Killing"
+    },
+    {
+      "id": "r7",
+      "from": "kubelet",
+      "to": "podold",
+      "y": 380,
+      "label": "preStop: sleep 5 s",
+      "variant": "emphasis",
+      "note": "Sigue atendiendo mientras kube-proxy retira el endpoint"
+    },
+    {
+      "id": "r8",
+      "from": "probe",
+      "to": "endpoints",
+      "y": 440,
+      "label": "GET /api/version"
+    },
+    {
+      "id": "r9",
+      "from": "endpoints",
+      "to": "podnew",
+      "y": 466,
+      "label": "enruta al Pod listo",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r10",
+      "from": "kubelet",
+      "to": "podold",
+      "y": 496,
+      "label": "SIGTERM",
+      "variant": "security"
+    },
+    {
+      "id": "r11",
+      "from": "podold",
+      "to": "kubelet",
+      "y": 524,
+      "label": "cierre ordenado ≤ 20 s",
+      "variant": "return"
+    },
+    {
+      "id": "r12",
+      "from": "kubelet",
+      "to": "podold",
+      "y": 552,
+      "label": "SIGKILL solo si vence 40 s",
+      "variant": "dashed"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "podnew",
+      "from": 165,
+      "to": 472,
+      "type": "backend"
+    },
+    {
+      "participant": "podold",
+      "from": 375,
+      "to": 558,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Validado (U2, U3 y U4)",
+      "items": [
+        "2.624 solicitudes de la sonda, 0 fallos y 0 s sin respuesta",
+        "Antes de preStop: 2,57 s y 3,16 s sin respuesta",
+        "La plantilla exige preStop + cierre de Spring < terminationGracePeriodSeconds (5 + 20 < 40)"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Pendiente",
+      "items": [
+        "El Pod saliente terminó en fase Failed en todos los casos",
+        "Causa no demostrada: falta distinguir SIGTERM, SIGKILL, OOMKilled o error de la aplicación",
+        "No se cambia la infraestructura antes de demostrar la causa"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Límite",
+      "items": [
+        "Disponibilidad durante actualizaciones controladas en un nodo",
+        "No es alta disponibilidad",
+        "Las flechas del plano de control son lógicas: pasan por el API server"
+      ]
+    }
+  ]
+}

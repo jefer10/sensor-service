@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "2 · C4 Contenedores — ambiente dev",
+    "output": "target/archify/02-c4-contenedores.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": { "label": "Validado", "visible": true },
+        "frontend": { "label": "Implementado", "visible": true },
+        "messagebus": { "label": "Propuesto", "visible": true },
+        "external": { "label": "Pendiente", "visible": true }
+      }
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "client",
+      "type": "backend",
+      "icon": "person",
+      "label": "Cliente local",
+      "sublabel": "kubectl port-forward 127.0.0.1:8090",
+      "tag": "VALIDADO",
+      "sources": [{ "path": "docs/kubernetes.md", "line": 66, "end_line": 77, "label": "Acceso loopback" }]
+    },
+    {
+      "id": "svc",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "Service sensor-service",
+      "sublabel": "ClusterIP :8080",
+      "tag": "VALIDADO",
+      "sources": [
+        { "path": "helm/sensor-service/templates/service.yaml", "line": 1, "end_line": 10, "label": "Service" },
+        { "path": "helm/sensor-service/values-dev.yaml", "line": 3, "end_line": 5, "label": "dev: ClusterIP" }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "icon": "backend",
+      "label": "API Spring Boot",
+      "sublabel": "Java 17 · :8080 · Actuator :8081",
+      "tag": "VALIDADO",
+      "href": "03-c4-componentes.html",
+      "explanation": "Deployment sensor-service con una réplica en dev. Sirve REST y Swagger UI en 8080; Actuator queda en 8081, interno al Pod, para las probes. Corre como usuario 10001 con raíz de solo lectura.",
+      "sources": [
+        { "path": "helm/sensor-service/templates/deployment.yaml", "line": 34, "end_line": 51, "label": "Contenedor app" },
+        { "path": "src/main/resources/application.yaml", "line": 18, "end_line": 31, "label": "Actuator 8081" }
+      ]
+    },
+    {
+      "id": "config",
+      "type": "backend",
+      "icon": "neutral",
+      "label": "ConfigMap sensor-service-config",
+      "sublabel": "DB_URL, DB_USER, plazo de cierre",
+      "tag": "VALIDADO",
+      "sources": [{ "path": "helm/sensor-service/templates/configmap.yaml", "line": 1, "end_line": 11, "label": "ConfigMap" }]
+    },
+    {
+      "id": "secret",
+      "type": "backend",
+      "icon": "security",
+      "label": "Secret sensor-db",
+      "sublabel": "clave password, creado fuera de Git",
+      "tag": "VALIDADO",
+      "sources": [
+        { "path": "helm/sensor-service/values.yaml", "line": 43, "end_line": 44, "label": "existingSecret" },
+        { "path": "docs/kubernetes.md", "line": 12, "end_line": 12, "label": "Fuera de Git" }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "backend",
+      "icon": "database",
+      "label": "PostgreSQL 16.16",
+      "sublabel": "StatefulSet + Service headless :5432",
+      "tag": "VALIDADO",
+      "href": "11-persistencia-backup.html",
+      "sources": [
+        { "path": "helm/sensor-service/templates/postgres.yaml", "line": 1, "end_line": 11, "label": "Service headless" },
+        { "path": "helm/sensor-service/templates/postgres.yaml", "line": 23, "end_line": 66, "label": "StatefulSet" }
+      ]
+    },
+    {
+      "id": "pvc",
+      "type": "backend",
+      "icon": "database",
+      "label": "PVC data-sensor-service-db-0",
+      "sublabel": "1 GiB · hostpath · RWO",
+      "tag": "VALIDADO",
+      "sources": [
+        { "path": "helm/sensor-service/templates/postgres.yaml", "line": 96, "end_line": 106, "label": "volumeClaimTemplates" },
+        { "path": "helm/sensor-service/values-dev.yaml", "line": 6, "end_line": 8, "label": "dev: hostpath" }
+      ]
+    }
+  ],
+  "boundaries": [
+    { "kind": "security-group", "label": "namespace dev · Kubernetes local", "wraps": ["svc", "api", "config", "secret", "db", "pvc"] }
+  ],
+  "connections": [
+    { "from": "client", "to": "svc", "label": "HTTP 8090 → 8080", "variant": "emphasis" },
+    { "from": "svc", "to": "api", "label": "targetPort http", "variant": "emphasis" },
+    { "from": "api", "to": "db", "label": "JDBC :5432", "variant": "emphasis" },
+    { "from": "db", "to": "pvc", "label": "monta /var/lib/postgresql/data" },
+    { "from": "config", "to": "api", "label": "envFrom" },
+    { "from": "secret", "to": "api", "label": "DB_PASSWORD", "variant": "security" },
+    { "from": "secret", "to": "db", "label": "POSTGRES_PASSWORD", "variant": "security" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Configuración dev frente a prod", "items": ["values-dev.yaml: 1 réplica, ClusterIP, StorageClass hostpath", "values-prod.yaml: 2 réplicas y más recursos; implementado, no desplegado", "La imagen se despliega por digest inmutable (values.yaml)"] },
+    { "dot": "rose", "title": "Exposición", "items": ["Solo la API se publica en el Service; Actuator 8081 queda interno", "PostgreSQL solo es accesible dentro del clúster (headless)", "El acceso de pruebas es port-forward en loopback"] },
+    { "dot": "emerald", "title": "Desarrollo con Docker Compose", "items": ["compose.yaml levanta API y PostgreSQL en 127.0.0.1:8080", "Volumen sensor_data distinto del PVC de Kubernetes"] }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "10 · Rollback mediante Git, pausa y reanudación",
+    "output": "target/archify/10-rollback-git.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "04-arquitectura-solucion.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": { "label": "Validado", "visible": true },
+        "frontend": { "label": "Implementado", "visible": true },
+        "messagebus": { "label": "Propuesto", "visible": true },
+        "external": { "label": "Pendiente", "visible": true }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "operator", "label": "Operador (clon de gitops)" },
+    { "id": "branch", "label": "Rama gitops" },
+    { "id": "cd", "label": "ArgoCD y Kubernetes dev" },
+    { "id": "ci", "label": "Job Promote to GitOps" }
+  ],
+  "phases": [
+    { "id": "ph_rollback", "label": "Rollback", "fromCol": 0, "toCol": 2, "variant": "emphasis" },
+    { "id": "ph_verify", "label": "Verificación", "fromCol": 3, "toCol": 4 },
+    { "id": "ph_resume", "label": "Reanudación", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["revert", "pause", "push", "sync", "verify"],
+  "nodes": [
+    {
+      "id": "revert", "lane": "operator", "col": 0, "type": "backend", "icon": "stop",
+      "label": "git revert", "sublabel": "commit de promoción", "tag": "VALIDADO",
+      "sources": [{ "path": "docs/argocd.md", "line": 167, "end_line": 169, "label": "Procedimiento" }]
+    },
+    {
+      "id": "pause", "lane": "operator", "col": 1, "type": "backend", "icon": "waiting",
+      "label": "paused: true", "sublabel": "promotion.json · mode rollback", "tag": "VALIDADO",
+      "sources": [{ "path": "docs/argocd.md", "line": 169, "end_line": 169, "label": "Pausa" }]
+    },
+    {
+      "id": "push", "lane": "branch", "col": 2, "type": "backend", "icon": "flag",
+      "label": "git push origin gitops", "sublabel": "sin force · historial lineal", "tag": "VALIDADO",
+      "sources": [{ "path": "docs/argocd.md", "line": 135, "end_line": 135, "label": "Protección de gitops" }]
+    },
+    {
+      "id": "sync", "lane": "cd", "col": 3, "type": "backend", "icon": "active",
+      "label": "Sync automático", "sublabel": "revisión del rollback", "tag": "VALIDADO",
+      "sources": [{ "path": "argocd/application-dev.yaml", "line": 22, "end_line": 28, "label": "automated + selfHeal" }]
+    },
+    {
+      "id": "verify", "lane": "cd", "col": 4, "type": "backend", "icon": "success",
+      "label": "Versión anterior", "sublabel": "/api/version y digest", "tag": "VALIDADO",
+      "sources": [{ "path": "docs/argocd.md", "line": 170, "end_line": 170, "label": "Verificar" }]
+    },
+    {
+      "id": "skip", "lane": "ci", "col": 3, "type": "backend", "icon": "waiting",
+      "label": "Promoción omitida", "sublabel": "Promociones suspendidas", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/scripts/promote-gitops.py", "line": 137, "end_line": 141, "label": "Respeta la pausa" }]
+    },
+    {
+      "id": "resume", "lane": "operator", "col": 5, "type": "backend", "icon": "start",
+      "label": "paused: false", "sublabel": "y rerun del job", "tag": "VALIDADO",
+      "sources": [{ "path": "docs/argocd.md", "line": 171, "end_line": 171, "label": "Reanudar" }]
+    },
+    {
+      "id": "repromote", "lane": "ci", "col": 5, "type": "backend", "icon": "flag",
+      "label": "Promueve de nuevo", "sublabel": "desciende de high_water_mark", "tag": "VALIDADO",
+      "sources": [{ "path": ".github/scripts/promote-gitops.py", "line": 142, "end_line": 152, "label": "Marca de agua" }]
+    }
+  ],
+  "edges": [
+    { "from": "revert", "to": "pause", "variant": "emphasis" },
+    { "from": "pause", "to": "push", "label": "commit", "variant": "emphasis" },
+    { "from": "push", "to": "sync", "label": "ArgoCD consulta", "variant": "emphasis" },
+    { "from": "sync", "to": "verify", "variant": "emphasis" },
+    { "from": "push", "to": "skip", "label": "lee la pausa", "role": "branch", "variant": "dashed" },
+    { "from": "verify", "to": "resume", "label": "reanudar", "role": "branch" },
+    { "from": "resume", "to": "repromote", "label": "rerun", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Rollbacks medidos", "items": ["Etapa 4: revert 71ecbfb + pausa 1ac8da9; Pod con 59eed72 listo 1 min 54 s después del push", "U3: revert 17ec6bd + pausa 3c5cda1; listo 1 min 17 s después, 0 fallos en la sonda", "PVC, StatefulSet y datos de PostgreSQL sin cambios"] },
+    { "dot": "rose", "title": "Reglas", "items": ["Sin force push ni reescritura de historia", "prune se mantiene en false", "Para detener el job por completo: GITOPS_ENABLED=false"] }
+  ]
+}

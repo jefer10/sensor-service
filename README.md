@@ -98,14 +98,14 @@ Con el `port-forward` activo: <http://127.0.0.1:8090/swagger-ui/index.html> y <h
 
 La documentación se mantiene en Markdown: guías en `docs/` y ADR en `docs/adr/`. MkDocs se retiró ([ADR-020](docs/adr/ADR-020.md)). El portal de GitHub Pages será un sitio estático en HTML, CSS y JavaScript, sin dependencias de compilación, y está pendiente de implementación. Hasta entonces el workflow `Documentation` no publica nada.
 
-Generar los diagramas Archify con Codex o agente compatible a partir del código/configuración real, revisar y enlazar HTML desde `docs/architecture/index.md`. No hay diagramas Archify generados en este paquete.
+Los 13 diagramas interactivos de arquitectura, generados con Archify desde el código y la configuración reales, están en [`docs/architecture/`](docs/architecture/README.md): catálogo, estados, validación y procedimiento de regeneración. Su punto de entrada es [`docs/architecture/html/index.html`](docs/architecture/html/index.html), que funciona sin conexión.
 
 ## Pendientes antes de la entrega
 
 - Definir la estrategia de migraciones para PostgreSQL. El SQL del MVP crea la estructura inicial si no existe.
 - Seguridad de API de demostración y ngrok; no abrir consolas de administración ni métricas.
 - Prometheus/Grafana, HPA con Metrics Server y k6 (ampliaciones opcionales).
-- Publicar reportes revisados, portal, diagramas Archify y video. Reemplazar placeholders.
+- Publicar reportes revisados, portal con los diagramas Archify y video. Reemplazar placeholders.
 - Revisar y actualizar periódicamente las versiones, los digests de las imágenes y los resultados de escaneo.
 
 El entorno de desarrollo se ha validado con Docker Compose. Consultar el estado de la publicación, el portal y Kubernetes en [PROGRESS.md](PROGRESS.md).

@@ -1,0 +1,239 @@
+{
+  "archifyVersion": "3.3.5",
+  "views": {
+    "01-c4-contexto": {
+      "type": "architecture",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 11
+      },
+      "specificationSha256": "fbb98dfda88423ec2077bfda8d3f14ac0cd205a32c02f33df49dd0efd9bd94ae",
+      "artifactSha256": "1286e22f7ea6771721792dbff736e2b40fe1a5e4c6a6d5a3dbdf94cb5d3b83bb",
+      "artifactBytes": 951456
+    },
+    "02-c4-contenedores": {
+      "type": "architecture",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 12
+      },
+      "specificationSha256": "b1ff76a13a12176e5e40eb31b5bcc13ee5e87f0e1799cac6cb76acc67e39396a",
+      "artifactSha256": "941f6c3165ae97307cc7ecccd97113ce537e5decadc9a94d520a72d628aca8d3",
+      "artifactBytes": 953432
+    },
+    "03-c4-componentes": {
+      "type": "architecture",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 12
+      },
+      "specificationSha256": "72470111749df6152b52c9ca49ea3c660785393475622f89a22cd7353ff6e140",
+      "artifactSha256": "1921bbe95cc263acb327ab8403f0f368a9b404a7eb639c8bc0930078eb8d3f5b",
+      "artifactBytes": 959558
+    },
+    "04-arquitectura-solucion": {
+      "type": "architecture",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 12
+      },
+      "specificationSha256": "7cdbe7e592323375ff60c3f2b50a634ceba252043468604c6fefa8a9f1f90124",
+      "artifactSha256": "63c56d0c121b3ff7998288ff2ec7b5b13f27e1786d59aeb2ec5a55ea119e4e06",
+      "artifactBytes": 965325
+    },
+    "05-despliegue-kubernetes": {
+      "type": "architecture",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 16
+      },
+      "specificationSha256": "9666ff30ea8ac01ced27ab2642e39785e28e9555d25f43e89faf1d308fb591b8",
+      "artifactSha256": "787329b4d2f69228fecb9a6b269d74147fa6fdc78368c7b11ea82454901f6f4f",
+      "artifactBytes": 960967
+    },
+    "11-persistencia-backup": {
+      "type": "architecture",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 13
+      },
+      "specificationSha256": "5cf2294e1df4dd234dcf89af0e789daa4f7c0e368904e486e8cf7ee916fa92fa",
+      "artifactSha256": "1e6ca9397e5fe98abee34d84a784d2fd69402a67571eb6f989e68dee0401b823",
+      "artifactBytes": 957915
+    },
+    "06-pipeline-cicd-devsecops": {
+      "type": "workflow",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 14
+      },
+      "specificationSha256": "f8c042b23b6c27f2f418ab59b520b7dbd269f7a8168f57e4aff526030dff6089",
+      "artifactSha256": "cf353da05aaa13897bea6f3926ba519f7d07630cb7d38ff276a171a7ecdc2287",
+      "artifactBytes": 947222
+    },
+    "07-build-once-gitops": {
+      "type": "dataflow",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 11
+      },
+      "specificationSha256": "702bd8f3e1af230f7fbda2d2e4436d99af8221847de99179151a847caf8c4114",
+      "artifactSha256": "574cbe8e46c7535786e7305bb54be667f5e9119ae65d5efb41e8350952b8cef2",
+      "artifactBytes": 941333
+    },
+    "08-secuencia-despliegue": {
+      "type": "sequence",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 6
+      },
+      "specificationSha256": "2e22e8e729440780e11fe09316a6e2e74443c6a8e37333e8e01d71a52052b106",
+      "artifactSha256": "57974ac2b90e93f94ecf28802be662740f885aad99406552c20d776fa2c18085",
+      "artifactBytes": 939275
+    },
+    "09-rolling-update-graceful": {
+      "type": "sequence",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 7
+      },
+      "specificationSha256": "4c5a418a5b79e7801391f2bb7893b74f4edb59ea33289bc77faeb4b1657ec414",
+      "artifactSha256": "cc22d971cb709f4ac18641f7a3919e8b418fe8de2bd852e3d655c1c0f17c65a8",
+      "artifactBytes": 941007
+    },
+    "10-rollback-git": {
+      "type": "workflow",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 8
+      },
+      "specificationSha256": "66995a0918c2b98765f3062dc8c437e1b0486eb89f73c07f7f3b056bbc54b02c",
+      "artifactSha256": "b0ca585699fdb603922063be046b563c2845431c7ccfc5e968d9b1364f1e7dec",
+      "artifactBytes": 943342
+    },
+    "12-observabilidad-propuesta": {
+      "type": "architecture",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 13
+      },
+      "specificationSha256": "78edbda26da85f0fb042f8344e17c7ef0e1322aa479c84f7cdd48ee446c3bb57",
+      "artifactSha256": "136584a3710fb49d80434a39b19df721550461c1ab3217ab029aa2d3327f2d5e",
+      "artifactBytes": 955128
+    },
+    "13-acceso-remoto-ngrok": {
+      "type": "architecture",
+      "quality": "showcase",
+      "gates": {
+        "validate": "pass",
+        "deliver": "pass",
+        "check": "pass",
+        "browser-check": "pass"
+      },
+      "repositoryReferences": {
+        "status": "verified",
+        "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2",
+        "count": 8
+      },
+      "specificationSha256": "5a379ff814ccdc8ed5514f852bf4f0e719c70ad2318d076e938b8554a2a9151d",
+      "artifactSha256": "7617e35f6c40c8767a0f87be33b59faea9d00910c226f3529bccd6805486c35d",
+      "artifactBytes": 948167
+    }
+  }
+}

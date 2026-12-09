@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "13 · Acceso remoto propuesto mediante ngrok",
+    "output": "target/archify/13-acceso-remoto-ngrok.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "04-arquitectura-solucion.html",
+    "repository": {
+      "url": "https://github.com/jefer10/sensor-service.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "10008760b8a73530084fdd9b8f8d47b96cef67b2"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Validado",
+          "visible": true
+        },
+        "frontend": {
+          "label": "Implementado",
+          "visible": true
+        },
+        "messagebus": {
+          "label": "Propuesto",
+          "visible": true
+        },
+        "external": {
+          "label": "Pendiente",
+          "visible": true
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "teacher",
+      "type": "messagebus",
+      "icon": "person",
+      "label": "Profesor evaluador",
+      "sublabel": "navegador · Swagger UI",
+      "tag": "PROPUESTO",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "line": 55,
+          "end_line": 55,
+          "label": "Evaluación remota"
+        }
+      ],
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        150,
+        72
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "messagebus",
+      "icon": "cloud",
+      "label": "ngrok (nube)",
+      "sublabel": "plan gratuito",
+      "tag": "PROPUESTO",
+      "sources": [
+        {
+          "path": "docs/adr/ADR-013.md",
+          "line": 11,
+          "end_line": 15,
+          "label": "ADR-013"
+        }
+      ],
+      "pos": [
+        290,
+        40
+      ],
+      "size": [
+        150,
+        72
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "external",
+      "icon": "security",
+      "label": "Control de acceso",
+      "sublabel": "requisito previo",
+      "tag": "PENDIENTE",
+      "explanation": "AGENTS.md exige proteger la API con autenticación o una política de acceso antes de abrir el túnel. La API todavía no tiene autenticación (README). No se ha elegido el mecanismo.",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "line": 55,
+          "end_line": 55,
+          "label": "Requisito"
+        },
+        {
+          "path": "README.md",
+          "line": 31,
+          "end_line": 31,
+          "label": "Sin autenticación"
+        },
+        {
+          "path": "README.md",
+          "line": 106,
+          "end_line": 106,
+          "label": "Pendiente"
+        }
+      ],
+      "pos": [
+        290,
+        200
+      ],
+      "size": [
+        150,
+        72
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "messagebus",
+      "icon": "external",
+      "label": "ngrok Agent",
+      "sublabel": "Windows · saliente",
+      "tag": "PROPUESTO",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "line": 55,
+          "end_line": 55,
+          "label": "Agente en Windows"
+        }
+      ],
+      "pos": [
+        540,
+        200
+      ],
+      "size": [
+        150,
+        72
+      ]
+    },
+    {
+      "id": "forward",
+      "type": "backend",
+      "icon": "backend",
+      "label": "port-forward",
+      "sublabel": "loopback :8090",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "docs/kubernetes.md",
+          "line": 66,
+          "end_line": 77,
+          "label": "Acceso loopback"
+        }
+      ],
+      "pos": [
+        790,
+        200
+      ],
+      "size": [
+        150,
+        72
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "icon": "backend",
+      "label": "API sensor-service",
+      "sublabel": "ClusterIP · dev",
+      "tag": "VALIDADO",
+      "sources": [
+        {
+          "path": "helm/sensor-service/templates/service.yaml",
+          "line": 1,
+          "end_line": 10,
+          "label": "ClusterIP"
+        }
+      ],
+      "pos": [
+        1040,
+        200
+      ],
+      "size": [
+        150,
+        72
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Internet",
+      "wraps": [
+        "teacher",
+        "edge"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "PC del estudiante · solo loopback",
+      "wraps": [
+        "agent",
+        "forward",
+        "api"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "teacher",
+      "to": "edge",
+      "label": "HTTPS",
+      "variant": "dashed"
+    },
+    {
+      "from": "edge",
+      "to": "auth",
+      "label": "solicitud",
+      "variant": "dashed"
+    },
+    {
+      "from": "agent",
+      "to": "edge",
+      "label": "túnel saliente",
+      "variant": "security"
+    },
+    {
+      "from": "auth",
+      "to": "agent",
+      "label": "si autoriza",
+      "variant": "dashed"
+    },
+    {
+      "from": "agent",
+      "to": "forward",
+      "label": "HTTP local",
+      "variant": "dashed"
+    },
+    {
+      "from": "forward",
+      "to": "api",
+      "label": "HTTP :8080",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "orange",
+      "title": "Estado",
+      "items": [
+        "ngrok no está instalado ni activado",
+        "Abrir el túnel requiere autorización expresa del usuario",
+        "Presupuesto: plan gratuito, 0 COP",
+        "Autenticación o política de acceso: mecanismo sin decidir"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Nunca se exponen",
+      "items": [
+        "PostgreSQL, Actuator 8081 y métricas",
+        "La consola de ArgoCD y la API de Kubernetes",
+        "Docker Engine"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Dependencias de disponibilidad",
+      "items": [
+        "Dominio de desarrollo asignado por la cuenta gratuita de ngrok",
+        "El PC, el clúster, el port-forward y el túnel deben estar activos",
+        "port-forward se conecta a un solo Pod y se reinicia cuando el Pod cambia"
+      ]
+    }
+  ]
+}
