@@ -1,0 +1,60 @@
+# Sonda temporal de disponibilidad (Etapa 4). Consulta el Service ClusterIP de la API desde
+# dentro del clúster, cada 250 ms, durante DURATION_SECONDS. Escribe una línea por solicitud:
+#   <segundos desde el inicio> <código HTTP> <latencia s> <salida de curl> <commit de /api/version>
+# La primera línea, "START <epoch> <uptime>", ancla el reloj: BusyBox date no da fracciones de
+# segundo, así que el tiempo se mide con /proc/uptime (resolución de 10 ms).
+# Usa un namespace propio, sin volúmenes ni permisos sobre dev, y no lo gestiona ArgoCD.
+# Uso:   kubectl apply -f src/test/k8s/availability-probe.yaml
+#        kubectl logs -n availability-probe availability-probe > probe.log
+#        kubectl delete -f src/test/k8s/availability-probe.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: availability-probe
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: availability-probe
+  namespace: availability-probe
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10003
+    runAsGroup: 10003
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: probe
+      # curl 8.23.0, fijado por digest.
+      image: curlimages/curl@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+      env:
+        - {name: TARGET, value: "http://sensor-service.dev.svc.cluster.local:8080/api/version"}
+        - {name: DURATION_SECONDS, value: "900"}
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          end=$(( $(date +%s) + DURATION_SECONDS ))
+          echo "START $(date +%s) $(cut -d' ' -f1 /proc/uptime)"
+          while [ "$(date +%s)" -lt "$end" ]; do
+            ts=$(cut -d' ' -f1 /proc/uptime)
+            out=$(curl -s -o /tmp/body -m 2 -w '%{http_code} %{time_total}' "$TARGET")
+            rc=$?
+            commit=$(sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p' /tmp/body 2>/dev/null)
+            echo "$ts $out $rc ${commit:-none}"
+            : > /tmp/body
+            sleep 0.25
+          done
+      resources:
+        requests: {cpu: 20m, memory: 16Mi}
+        limits: {cpu: 200m, memory: 64Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: {drop: [ALL]}
+      volumeMounts:
+        - {name: tmp, mountPath: /tmp}
+  volumes:
+    - name: tmp
+      emptyDir: {sizeLimit: 8Mi}
