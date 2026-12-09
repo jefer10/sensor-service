@@ -1,3 +1,7 @@
+{{- $shutdown := .Values.shutdown }}
+{{- if ge (add $shutdown.preStopSleepSeconds $shutdown.springTimeoutSeconds | int) (int $shutdown.terminationGracePeriodSeconds) }}
+{{- fail "shutdown: preStopSleepSeconds + springTimeoutSeconds debe ser menor que terminationGracePeriodSeconds" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,6 +24,8 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
+      # Plazo total del kubelet para preStop más el cierre de Spring Boot; al vencer envía SIGKILL.
+      terminationGracePeriodSeconds: {{ $shutdown.terminationGracePeriodSeconds }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -62,6 +68,11 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
+          # Acción nativa sleep (sin shell en la imagen): el Pod sigue atendiendo mientras el
+          # Service retira su endpoint, y solo después recibe SIGTERM.
+          lifecycle:
+            preStop:
+              sleep: {seconds: {{ $shutdown.preStopSleepSeconds }}}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           securityContext:

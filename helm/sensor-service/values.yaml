@@ -6,8 +6,8 @@ replicaCount: 1
 # del commit. El job "Prepare Helm patch" reescribe estas tres claves: conservar su formato.
 image:
   repository: ghcr.io/jefer10/sensor-service
-  tag: 65e0f5e84ef0c2ed588dac252d74cf45208de221
-  digest: sha256:b03cbf62f5b336f5c7a174f91e6f0ee4e52bf5d9198078c6a22dcb78683746e4
+  tag: a6916f87a152f8d8ed75f2fed26af5d2d853fb5a
+  digest: sha256:f880037b9139e90a527162e4b556df48975c88bd77dbf2095b9e434043cf5a05
 
 # Solo el puerto HTTP de la API se publica en el Service. Actuator (8081) queda interno al Pod
 # y lo consumen las probes del kubelet.
@@ -19,6 +19,16 @@ service:
 rollingUpdate:
   maxSurge: 1
   maxUnavailable: 0
+
+# Terminación ordenada del Pod. Valores iniciales, validados con la sonda de disponibilidad
+# (docs/kubernetes.md). Secuencia: el Pod sale de los endpoints del Service y, en paralelo,
+# preStop espera preStopSleepSeconds para que kube-proxy deje de enviarle tráfico; después
+# llega SIGTERM y Spring Boot termina las solicitudes en curso en springTimeoutSeconds.
+# La plantilla exige preStopSleepSeconds + springTimeoutSeconds < terminationGracePeriodSeconds.
+shutdown:
+  preStopSleepSeconds: 5
+  springTimeoutSeconds: 20
+  terminationGracePeriodSeconds: 40
 
 resources:
   requests: {cpu: 100m, memory: 256Mi}
