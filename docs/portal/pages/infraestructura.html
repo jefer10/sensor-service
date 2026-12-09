@@ -1,0 +1,18 @@
+<h1>Infraestructura</h1>
+<p class="lead">Docker Compose para desarrollo y Kubernetes en Docker Desktop para demostrar el despliegue declarativo.</p>
+<div class="grid">
+  <article class="card"><h3>Docker Compose</h3><p>API y PostgreSQL para desarrollo, con volumen de datos y Swagger UI local.</p></article>
+  <article class="card"><h3><code>dev</code> <span class="status valid">Validado</span></h3><p>Deployment de una réplica detrás de un Service ClusterIP. Acceso de prueba por port-forward en loopback.</p></article>
+  <article class="card"><h3><code>argocd</code> <span class="status valid">Validado</span></h3><p>ArgoCD v3.6.4, AppProject dedicado y Application declarativa que gestiona dev mediante Helm desde Git.</p></article>
+  <article class="card"><h3><code>prod</code> <span class="status proposed">Propuesto</span></h3><p>Overrides de Helm con dos réplicas de la API y recursos diferenciados. Configuración de simulación, sin despliegue verificado.</p></article>
+</div>
+<h2>Configuración y operación</h2>
+<p>El ConfigMap define valores no sensibles y el Secret de PostgreSQL se crea fuera de Git. Las probes de startup, readiness y liveness consultan Actuator en su puerto interno. Requests y limits acotan recursos. El Deployment crea la nueva réplica durante el rolling update y usa preStop seguido de graceful shutdown al retirar la anterior.</p>
+<p><a href="vistas/05-despliegue-kubernetes.html">Topología en Kubernetes</a> · <a href="guias/kubernetes.html#recursos-del-release-sensor-service-en-dev">Recursos y configuración</a> · <a href="adr/ADR-005.html">Valores Helm</a></p>
+<h2 id="datos">Persistencia y recuperación</h2>
+<p>Un StatefulSet de PostgreSQL usa un PVC vinculado a un PersistentVolume con la StorageClass <code>hostpath</code>. El volumen conserva los datos al recrear los Pods. El backup lógico con <code>pg_dump</code> y su restauración manual se probaron por separado.</p>
+<p><a href="vistas/11-persistencia-backup.html">Diagrama de persistencia</a> · <a href="guias/kubernetes.html#backup-y-restauración-de-postgresql">Backup y restauración</a> · <a href="adr/ADR-009.html">ADR-009</a></p>
+<h2>Ampliaciones</h2>
+<p><span class="status proposed">Propuesto</span> Prometheus y Grafana, Metrics Server y HPA, k6 para carga y ngrok para evaluación remota.</p>
+<p><span class="status pending">Pendiente</span> Autenticación de la API antes de habilitar Swagger público, confirmación del cambio de contraseña de ArgoCD y diagnóstico de la fase <code>Failed</code> de los Pods salientes.</p>
+<p><a href="vistas/12-observabilidad-propuesta.html">Vista de observabilidad</a> · <a href="vistas/13-acceso-remoto-ngrok.html">Vista de acceso remoto</a></p>

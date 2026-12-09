@@ -33,7 +33,7 @@ ArgoCD no se expone con Ingress, LoadBalancer ni ngrok. El acceso es por `port-f
 kubectl port-forward --address 127.0.0.1 -n argocd svc/argocd-server 8085:443
 ```
 
-Abrir <https://127.0.0.1:8085>. El certificado es autofirmado: el navegador lo advierte y se acepta solo para esta dirección local.
+Abrir `https://127.0.0.1:8085`. El certificado es autofirmado: el navegador lo advierte y se acepta solo para esta dirección local.
 
 **Contraseña inicial sin mostrarla.** Este comando la copia al portapapeles sin imprimirla en la terminal ni en los logs:
 

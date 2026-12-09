@@ -1,0 +1,29 @@
+<h1>Calidad y seguridad</h1>
+<p class="lead">Umbrales del pipeline, resultados históricos y hallazgos conservados para revisión.</p>
+<h2>Controles de aceptación</h2>
+<ul>
+  <li>Compilación Maven, pruebas unitarias, HTTP y de integración con PostgreSQL, y prueba funcional en Docker.</li>
+  <li>JaCoCo ≥80 % de líneas en dominio y ≥80 % de instrucciones globales. PIT ≥80 % de mutación en dominio. pytest ≥80 % de cobertura de scripts de CI.</li>
+  <li>Sonar way aprobado, duplicación de código nuevo ≤3 % y gate global del mismo commit con cobertura ≥80 %, cero vulnerabilidades abiertas en Sonar y seguridad A.</li>
+  <li>Helm lint y render de valores por defecto, dev y prod, construcción de Docker y escaneos de Trivy sin hallazgos bloqueantes según el pipeline.</li>
+</ul>
+<h2>Ejecuciones y alcance</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Resultados de calidad">
+  <table>
+    <thead><tr><th scope="col">Evidencia</th><th scope="col">Revisión y fecha</th><th scope="col">Resultado</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="https://github.com/jefer10/sensor-service/actions/runs/48159794668">Reportes Maven y PIT</a></th><td><code>3f6758b</code> · 8 dic. 2026</td><td>21 pruebas Surefire y 4 Failsafe. JaCoCo 196/201 instrucciones globales y 8/8 en dominio. PIT eliminó 3 de 3 mutantes en <code>TemperaturePolicy</code>.</td></tr>
+      <tr><th scope="row"><a href="https://github.com/jefer10/sensor-service/actions/runs/48191451452">Línea base Build Once</a></th><td><code>59eed72</code> · 8 dic. 2026</td><td>25 pruebas Java con JUnit, Mockito, MockMvc y Testcontainers, 70 pytest y 100 % de cobertura Python. JaCoCo, PIT, Helm y smoke test aprobados. Sonar 99,6 % de cobertura global, 0 % de duplicación registrada, cero vulnerabilidades en su análisis y seguridad A. Trivy reportó 82 hallazgos de código y configuración y 148 de imagen, sin bloqueantes.</td></tr>
+      <tr><th scope="row"><a href="https://github.com/jefer10/sensor-service/actions/runs/48221387259">Entrega automática</a></th><td><code>65e0f5e</code> · 9 dic. 2026</td><td>Gates de CI aprobados. Publicación y promoción confirmadas. La <a href="disponibilidad.html">prueba en el clúster</a> tiene evidencia propia.</td></tr>
+      <tr><th scope="row">Auditoría inicial con Gitleaks</th><td>Historial y archivos previos al primer push</td><td>El registro del proyecto documenta Gitleaks 8.30.1 con salida redactada. Analizó 10 commits, 99 blobs y 62 archivos publicados, sin detecciones en ese alcance. Trivy escanea secretos en el pipeline.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Los artefactos revisados de JaCoCo, PIT y Trivy se consultan en las ejecuciones de Actions y tienen 14 días de retención.</p>
+<h2>Hallazgos revisados y deuda</h2>
+<ul>
+  <li><code>KSV-0125</code>, severidad media, por la política de registros confiables sobre GHCR. Se acepta el uso del registro del proyecto con digest fijo.</li>
+  <li><code>DS-0026</code>, gravedad baja, por la ausencia de <code>HEALTHCHECK</code> en los Dockerfiles. En Kubernetes se usan las probes de la aplicación.</li>
+  <li>La imagen de la línea base conserva 148 hallazgos de gravedad media o baja. La autenticación de la API y la investigación de los Pods salientes siguen pendientes.</li>
+</ul>
+<p><a href="https://sonarcloud.io/summary/overall?id=jefer10_sensor-service">SonarQube Cloud</a> · <a href="adr/ADR-018.html">Gate global</a> · <a href="adr/ADR-011.html">Trivy</a> · <a href="guias/evaluation.html">Matriz de evaluación</a></p>

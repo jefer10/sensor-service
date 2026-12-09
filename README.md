@@ -72,7 +72,7 @@ Repositorio público: [jefer10/sensor-service](https://github.com/jefer10/sensor
 1. El proyecto público usa análisis por CI de SonarQube Cloud. `pom.xml` fija el scanner Maven y contiene la organización, la clave y la ruta del XML de JaCoCo. La ejecución de `verify` reúne la cobertura de Surefire y Failsafe en ese XML.
 2. GitHub Actions usa el secreto `SONAR_TOKEN` únicamente en los pasos de SonarQube de `main`. `Validate` espera el Quality Gate (*Sonar way*, código nuevo) y luego ejecuta el gate global del [ADR-018](docs/adr/ADR-018.md): análisis del mismo commit, cobertura global ≥80 %, cero vulnerabilidades y seguridad A. Su resultado habilita la publicación. `RELEASE_ENABLED=true` habilita la entrega a GHCR cuando el gate y el escaneo de imagen aprueban.
 3. Ejecutar **CI and DevSecOps** en `main`. `Publish to GHCR` recibe la imagen ya analizada, verifica su identidad, publica con tag SHA y registra el digest. La imagen aprobada que se despliega ([run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452), commit `59eed72`) es `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41` y el registro la sirve de forma anónima.
-4. Exigir `Validate` y `Build and scan` en las revisiones de `main`. El workflow genera un parche de valores Helm y, con `GITOPS_ENABLED=true`, el job `Promote to GitOps` lo promueve a la rama `gitops`. ArgoCD lo despliega en `dev`. Rollback y pausa: [docs/argocd.md](docs/argocd.md#rollback-pausa-y-reanudacion).
+4. Exigir `Validate` y `Build and scan` en las revisiones de `main`. El workflow genera un parche de valores Helm y, con `GITOPS_ENABLED=true`, el job `Promote to GitOps` lo promueve a la rama `gitops`. ArgoCD lo despliega en `dev`. Rollback y pausa: [docs/argocd.md](docs/argocd.md#rollback-pausa-y-reanudación).
 5. En la fase del portal, y con autorización, habilitar Pages con fuente GitHub Actions y la variable `PAGES_ENABLED=true`. Verificar la URL y publicar ADR y diagramas interactivos de Archify revisados.
 
 ## Kubernetes y ArgoCD
@@ -90,7 +90,7 @@ kubectl port-forward --address 127.0.0.1 -n dev svc/sensor-service 8090:8080
 kubectl port-forward --address 127.0.0.1 -n argocd svc/argocd-server 8085:443   # consola de ArgoCD
 ```
 
-Con el `port-forward` activo: <http://127.0.0.1:8090/swagger-ui/index.html> y <http://127.0.0.1:8090/api/version>. Este último debe devolver el commit de la imagen desplegada (`59eed72…`). El Service es `ClusterIP`: ni la API, ni Actuator, ni PostgreSQL se publican fuera del equipo.
+Con el `port-forward` activo: `http://127.0.0.1:8090/swagger-ui/index.html` y `http://127.0.0.1:8090/api/version`. Este último debe devolver el commit de la imagen desplegada (`59eed72…`). El Service es `ClusterIP`: ni la API, ni Actuator, ni PostgreSQL se publican fuera del equipo.
 
 `values-prod.yaml` es una configuración propuesta de producción simulada, con dos réplicas: no está desplegada y no es un ambiente de alta disponibilidad. No se ejecuta `helm upgrade` sobre `dev`: los cambios se publican en la rama `gitops` y ArgoCD los aplica.
 

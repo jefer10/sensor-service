@@ -1,0 +1,21 @@
+<h1>CI/CD y GitOps</h1>
+<p class="lead">Cada imagen desplegada se puede rastrear hasta el commit, el JAR verificado y la revisión que consumió ArgoCD.</p>
+<ol class="flow" aria-label="Cadena de entrega">
+  <li><strong>Commit en main</strong><br>GitHub Actions en runners alojados por GitHub.</li>
+  <li><strong>Validate</strong><br>Maven, JUnit, Testcontainers, JaCoCo, PIT, pytest, Helm y escaneo de código y configuración.</li>
+  <li><strong>Gates de calidad</strong><br>Sonar way para código nuevo y gate global sobre el mismo SHA.</li>
+  <li><strong>Build Once</strong><br>Docker empaqueta el JAR ya probado y verificado por SHA-256.</li>
+  <li><strong>Smoke test y Trivy</strong><br>Prueba funcional contra PostgreSQL efímero y escaneo de imagen.</li>
+  <li><strong>GHCR</strong><br>Etiqueta por SHA de código y digest inmutable.</li>
+  <li><strong>Promote to GitOps</strong><br>Parche Helm validado y commit con el digest aprobado en <code>gitops</code>.</li>
+  <li><strong>ArgoCD</strong><br>Consulta Git por conexión saliente y sincroniza <code>dev</code> con <code>selfHeal</code>.</li>
+  <li><strong>Kubernetes</strong><br>Rolling update, preStop, graceful shutdown y comprobación mediante <code>/api/version</code>.</li>
+</ol>
+<p class="note">GitHub Actions entrega el digest mediante Git. ArgoCD aplica la revisión dentro del clúster local. GitHub Actions carece de acceso directo y de credenciales del clúster.</p>
+<h2>Evidencia de extremo a extremo</h2>
+<div class="grid">
+  <article class="card"><h3>Promoción inicial</h3><p><code>65e0f5e</code> llegó al clúster en 8 min 31 s. El rollback por Git, con pausa de promociones, dejó listo el Pod anterior en 1 min 54 s.</p><p><a href="https://github.com/jefer10/sensor-service/actions/runs/48221387259">Run 48221387259</a> · <a href="vistas/10-rollback-git.html">Flujo de rollback</a></p></article>
+  <article class="card"><h3>Promoción con preStop</h3><p>Imagen de <code>08969b59e0abfcd0ad07b933cd8035ad2c373442</code>. Reanudación registrada en <code>gitops</code> como <code>b1f708b</code>.</p><p><a href="https://github.com/jefer10/sensor-service/actions/runs/48227489846">Run 48227489846</a> · <a href="https://github.com/jefer10/sensor-service/commit/b1f708b319710984432b05e0b2e3a9937ed0895f">Revisión GitOps</a></p></article>
+</div>
+<p>Digest registrado para U4 <code>sha256:581b58dd55a25f252865c68d593c982aca4ecb6401e1624d997a4f9c419f8687</code>.</p>
+<p><a href="vistas/06-pipeline-cicd-devsecops.html">Vista del pipeline</a> · <a href="vistas/07-build-once-gitops.html">Flujo Build Once</a> · <a href="adr/ADR-019.html">ADR-019</a> · <a href="adr/ADR-006.html">ADR-006</a></p>

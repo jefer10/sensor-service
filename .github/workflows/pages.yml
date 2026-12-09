@@ -1,21 +1,52 @@
 name: Documentation
-# Independent of CI/CD: it never builds the service, publishes images or writes to gitops.
-# MkDocs was retired (ADR-020). The static portal (HTML, CSS and JavaScript, no build step)
-# is pending: until it exists, the guard step below stops any publication.
+# Only this workflow prepares and publishes the documentation site.
 on:
+  pull_request:
+    branches: [main]
+    paths: ['docs/**', 'README.md', 'CHANGELOG.md', '.github/workflows/pages.yml']
   push:
     branches: [main]
-    paths: ['docs/**', '.github/workflows/pages.yml']
+    paths: ['docs/**', 'README.md', 'CHANGELOG.md', '.github/workflows/pages.yml']
   workflow_dispatch:
+
 permissions:
   contents: read
+
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
+
 jobs:
+  prepare:
+    name: Validate portal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install hash-locked Markdown renderer
+        run: >-
+          python -m pip install --disable-pip-version-check --only-binary :all: --require-hashes -r docs/portal/tools/requirements.txt
+      - name: Test portal preparation
+        run: python -B -m unittest discover -s docs/portal/tools
+      - name: Prepare portal, verify SHA-256, links and public files
+        run: python -B docs/portal/tools/prepare_site.py
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
+        with:
+          path: target/portal-site
+          include-hidden-files: true
+
   publish:
+    name: Deploy to GitHub Pages
+    needs: prepare
     if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
       pages: write
@@ -24,17 +55,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # The portal PR replaces this guard with the link check and the file review of the
-      # portal directory, and points upload-pages-artifact to that directory.
-      - name: Stop until the static portal exists
-        run: |
-          echo "::error::The static portal does not exist yet (ADR-020). Nothing is published."
-          exit 1
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with: {path: site}
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deployment
+      - name: Record publication
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: printf 'Portal publicado en %s\n\nRevisión %s\n' "$PAGE_URL" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

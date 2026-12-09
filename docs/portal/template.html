@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>$title · Sensor Service</title>
+  <link rel="icon" type="image/png" href="${root}assets/images/favicon.png">
+  <link rel="stylesheet" href="${root}assets/css/portal.css">
+  <script src="${root}assets/js/tema.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="masthead">
+    <div class="shell header-inner">
+      <a class="brand" href="${root}index.html"><span class="brand-mark" aria-hidden="true"></span>Sensor Service</a>
+      <nav class="main-nav" aria-label="Principal">$navigation</nav>
+      <button class="theme" type="button" hidden aria-label="Cambiar tema" aria-pressed="false">Tema oscuro</button>
+    </div>
+  </header>
+  <main id="contenido" class="shell $layout">
+    $body
+  </main>
+  <footer class="site-footer">
+    <div class="shell">
+      <span>Sensor Service · Universidad de La Sabana</span>
+      <span><a href="https://github.com/jefer10/sensor-service">Código fuente</a> <a href="${root}LICENSE.txt">Apache 2.0</a></span>
+    </div>
+  </footer>
+</body>
+</html>
