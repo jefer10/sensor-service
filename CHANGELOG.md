@@ -6,6 +6,8 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 
 ### Added
 
+- Portal estático de arquitectura y DevSecOps en [docs/portal](docs/portal/README.md). Reúne las vistas de Archify, los ADR, las guías, la rúbrica y evidencias de calidad y despliegue. GitHub Actions valida y prepara una lista revisada de archivos para Pages.
+
 - Archify v3.3.5 verificado e instalado fuera del repositorio ([ADR-014](docs/adr/ADR-014.md)). Trece vistas interactivas (C4, solución, despliegue, CI/CD, Build Once, secuencias, rollback, persistencia, observabilidad y acceso remoto) generadas desde el código, con referencias verificadas contra el commit y estados validado, implementado, propuesto y pendiente. Se incorporan en [`docs/architecture/`](docs/architecture/README.md) como HTML autocontenidos que funcionan sin conexión, con su fuente JSON, exportaciones SVG y PNG, un índice interactivo, el registro de validación y el procedimiento de regeneración.
 - [ADR-020](docs/adr/ADR-020.md): retiro de MkDocs y portal estático en HTML, CSS y JavaScript.
 - Analizador `src/test/k8s/analyze-probe.py` del registro de la sonda de disponibilidad, con pruebas pytest. Separa errores HTTP, timeouts y errores de conexión sin reintentos y calcula los percentiles p50, p95 y p99 y las ventanas sin respuesta.

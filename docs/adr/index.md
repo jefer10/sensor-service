@@ -1,6 +1,6 @@
 # Decisiones arquitectónicas
 
-Cada ADR indica el estado de su decisión y las comprobaciones pendientes cuando corresponde.
+Cada ADR indica el estado de su decisión y las comprobaciones pendientes cuando corresponde. El [procedimiento del portal](../portal/README.md) explica cómo preparar el catálogo navegable conservando estos Markdown como fuente.
 
 - [ADR-001: Arquitectura por capas con puerto de persistencia](ADR-001.md)
 - [ADR-002: Java 17 y Spring Boot](ADR-002.md)

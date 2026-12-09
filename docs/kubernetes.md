@@ -74,7 +74,7 @@ Invoke-RestMethod http://127.0.0.1:8090/api/version
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8090/api/v1/sensors/sensor-01/measurements -ContentType 'application/json' -Body '{"temperature":40.1,"humidity":60}'
 ```
 
-Swagger: <http://127.0.0.1:8090/swagger-ui/index.html>. `port-forward` se conecta a un solo Pod: no sirve para demostrar el balanceo y hay que reiniciarlo cuando el Pod cambia.
+Swagger: `http://127.0.0.1:8090/swagger-ui/index.html`. `port-forward` se conecta a un solo Pod: no sirve para demostrar el balanceo y hay que reiniciarlo cuando el Pod cambia.
 
 ## Limitación de `kubectl exec` en Docker Desktop
 
@@ -172,4 +172,4 @@ Para restaurar sobre `dev`, con autorización y tras un backup previo, copiar el
 
 **Completado el 2026-12-08.** ArgoCD adoptó el release sin recrear recursos y es el único gestor de `dev`. El procedimiento real y sus evidencias están en la [guía de ArgoCD](argocd.md): backup verificado, instantánea de UID, diff vacío, sincronización manual con `prune: false` y luego `automated` con `selfHeal`.
 
-Desde entonces no se ejecutan `helm upgrade` ni `helm uninstall` sobre `dev`. Los cambios llegan por la rama `gitops`, que desde la Etapa 4 actualiza el job `Promote to GitOps` ([guía de ArgoCD](argocd.md#promocion-automatica-a-gitops-etapa-4)).
+Desde entonces no se ejecutan `helm upgrade` ni `helm uninstall` sobre `dev`. Los cambios llegan por la rama `gitops`, que desde la Etapa 4 actualiza el job `Promote to GitOps` ([guía de ArgoCD](argocd.md#promoción-automática-a-gitops-etapa-4)).

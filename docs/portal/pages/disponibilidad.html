@@ -1,0 +1,36 @@
+<h1>Disponibilidad y rendimiento</h1>
+<p class="lead">Mediciones históricas de una sonda HTTP dentro del clúster en actualizaciones controladas del 9 de diciembre de 2026.</p>
+<section>
+  <h2 id="pruebas">Terminación ordenada de la API</h2>
+  <p>Antes de preStop, hubo 2,57 s sin respuesta durante el rollback y 3,16 s durante la reanudación. El hook introduce una espera antes del cierre de Spring para que Kubernetes retire el endpoint saliente del Service.</p>
+  <figure class="chart">
+    <figcaption>Solicitudes exitosas con preStop en ambos Pods</figcaption>
+    <div><label for="u2">U2</label><meter id="u2" min="0" max="1681" value="1681">1.681</meter><span aria-hidden="true">1.681</span></div>
+    <div><label for="u3">U3</label><meter id="u3" min="0" max="1681" value="414">414</meter><span aria-hidden="true">414</span></div>
+    <div><label for="u4">U4</label><meter id="u4" min="0" max="1681" value="529">529</meter><span aria-hidden="true">529</span></div>
+  </figure>
+  <p><strong>2.624 solicitudes exitosas</strong>, cero fallidas y cero segundos de indisponibilidad observada en U2, U3 y U4.</p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Mediciones U1 a U4">
+    <table>
+      <thead><tr><th scope="col">Prueba</th><th scope="col">Solicitudes</th><th scope="col">Fallidas</th><th scope="col">p50 / p95 / p99 (ms)</th><th scope="col">Tiempo sin respuesta</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">U1 · Adopción de preStop</th><td>1.770</td><td>3 timeouts</td><td>7,8 / 80,1 / 111,9</td><td>6,82 s antes del sync</td></tr>
+        <tr><th scope="row">U2 · Promoción</th><td>1.681</td><td>0</td><td>8,8 / 86,8 / 118,5</td><td>0 s</td></tr>
+        <tr><th scope="row">U3 · Rollback</th><td>414</td><td>0</td><td>9,8 / 84,5 / 111,0</td><td>0 s</td></tr>
+        <tr><th scope="row">U4 · Reanudación</th><td>529</td><td>0</td><td>9,6 / 88,5 / 119,9</td><td>0 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>En U1 el Pod saliente todavía carecía de preStop. Los timeouts ocurrieron unos tres minutos antes de la sincronización y coincidieron con un timeout de readiness. En U2–U4 los Pods salientes registraron fase <code>Failed</code> después del cierre. Su código de terminación y causa siguen pendientes de investigación.</p>
+  <p><a href="https://github.com/jefer10/sensor-service/actions/runs/48225814535">Run de U1</a> · <a href="https://github.com/jefer10/sensor-service/actions/runs/48227489846">Run de U2 y reintentos de U3/U4</a> · <a href="https://github.com/jefer10/sensor-service/pull/18">Registro de la prueba</a> · <a href="vistas/09-rolling-update-graceful.html">Secuencia del rollout</a></p>
+</section>
+<section>
+  <h2 id="automatizacion">Demostración original de automatización</h2>
+  <p>La promoción de <code>65e0f5e</code> tomó 8 min 31 s desde el merge hasta el Pod listo. El rollback por Git tomó 1 min 54 s a partir del push.</p>
+  <p><a href="https://github.com/jefer10/sensor-service/actions/runs/48221387259">Ejecución de CI/CD</a> · <a href="guias/argocd.html#evidencia-de-la-etapa-4-2026-12-09">Cronología de la Etapa 4</a></p>
+</section>
+<section>
+  <h2>Alcance</h2>
+  <p>La persistencia se comprobó al conservar cuatro mediciones tras las cuatro actualizaciones. La disponibilidad observada corresponde a los rollouts medidos. Un solo nodo y PostgreSQL de una réplica dejan puntos únicos de fallo. El entorno académico carece de alta disponibilidad.</p>
+  <p><a href="guias/kubernetes.html#persistencia-disponibilidad-y-alta-disponibilidad">Persistencia y límites del clúster</a></p>
+</section>

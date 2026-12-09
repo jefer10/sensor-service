@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-09 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Kubernetes, Helm y ArgoCD. Etapas 1 a 4 integradas (PR #10 a #17). **Etapa 4 validada** y **terminación ordenada validada**: 0 solicitudes fallidas en tres actualizaciones entre versiones con `preStop`, incluido un rollback. Antes hubo 2,57 s y 3,16 s sin respuesta. Pendiente: confirmación del cambio de la contraseña de ArgoCD. **Fase 5 (documentación visual)** iniciada el 2026-12-09: MkDocs retirado por decisión del usuario ([ADR-020](docs/adr/ADR-020.md)). PR #19 integrado (`1000876`) sin disparar CI ni promoción. Archify v3.3.5 instalado y verificado ([ADR-014](docs/adr/ADR-014.md)); 13 vistas generadas, validadas y aprobadas por el usuario; revisión visual definitiva aprobada el 2026-12-09; incorporadas a `docs/architecture/` en la rama `docs/archify-diagramas`, pendientes de la integración del PR. Siguiente: portal estático en GitHub Pages.
+- **Fase actual** Kubernetes, Helm y ArgoCD. Etapas 1 a 4 integradas (PR #10 a #17). **Etapa 4 validada** y **terminación ordenada validada**: 0 solicitudes fallidas en tres actualizaciones entre versiones con `preStop`, incluido un rollback. Antes hubo 2,57 s y 3,16 s sin respuesta. Pendiente: confirmación del cambio de la contraseña de ArgoCD. **Fase 5 (documentación visual)** iniciada el 2026-12-09: MkDocs retirado por decisión del usuario ([ADR-020](docs/adr/ADR-020.md)). PR #19 integrado (`1000876`) sin disparar CI ni promoción. Archify v3.3.5 instalado y verificado ([ADR-014](docs/adr/ADR-014.md)); 13 vistas generadas, validadas y aprobadas por el usuario; revisión visual definitiva aprobada el 2026-12-09; integradas en `main` con el PR #20 (`af2cbf5`). Portal estático en implementación en `docs/static-portal`.
 - **Estado general** El usuario validó el cierre de CI, DevSecOps y *Build Once* ([ADR-019](docs/adr/ADR-019.md)), integrado en `main` con el PR #9 (`9f972f0`). Línea base aprobada: [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) sobre `59eed72`, 25 pruebas Java, 70 pruebas Python, PIT aprobado, SonarQube con 99,6 % de cobertura global, 0 vulnerabilidades y seguridad A, Trivy sin hallazgos bloqueantes. Imagen `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
@@ -619,13 +619,23 @@ El usuario aprobó el cierre técnico de CI/CD (PR #16, #17 y #18 integrados; `g
 
 **Revisión visual definitiva.** Aprobada por el usuario el 2026-12-09 tras revisar el ZIP.
 
-**Pendiente.** Integrar el PR de la rama `docs/archify-diagramas`, que solo toca rutas de `paths-ignore` y no dispara CI ni promoción, con aprobación explícita del usuario.
+**Integración.** [PR #20](https://github.com/jefer10/sensor-service/pull/20), integrado como `af2cbf5117931966a6c39842d83769d3ce761dce`. GitHub confirmó `Validate`, `Build and scan` y `Dev image build` aprobados en el [run 48237877955](https://github.com/jefer10/sensor-service/actions/runs/48237877955). El commit de integración solo tuvo el check de Documentation omitido. `gitops` siguió en `b1f708b319710984432b05e0b2e3a9937ed0895f`.
+
+## Fase 5. Portal estático y GitHub Pages (2026-12-09)
+
+- **Rama** `docs/static-portal`, desde el merge del PR #20. Se confirmaron con `git ls-remote` los SHA remotos de `main` y `gitops`; el run histórico [48227489846](https://github.com/jefer10/sensor-service/actions/runs/48227489846) y los valores de Helm en la referencia GitOps coinciden con la imagen de `08969b5` y el digest de U4.
+- **Implementación** Secciones estáticas, navegación común, modo oscuro y claro, catálogo de Archify, guías y ADR renderizados a partir de sus Markdown, historial de calidad y pruebas de disponibilidad y mapa de rúbrica. El [procedimiento del portal](docs/portal/README.md) registra los comandos y el directorio temporal `target/portal-site/`.
+- **Validación local** Seis pruebas unitarias con unittest. La preparación validó 108 archivos permitidos, 63 páginas, 1.242 enlaces y los 13 pares HTML/JSON por SHA-256. Chrome y Edge sin interfaz cargaron todas las páginas, los 13 visores y sus recursos bajo el prefijo /sensor-service/ por HTTP en loopback. Se comprobó el selector persistente, el foco por teclado, el ancho móvil y la ausencia de errores JS, 404 en los recursos propios y peticiones externas. Capturas revisadas de inicio claro, inicio móvil, calidad oscura y una vista de Archify en target/portal-browser/.
+- **Seguridad y correcciones** actionlint 1.7.12, node --check, Gitleaks 8.30.1 redactado y git diff --check aprobados. La validación detectó tres anclas antiguas sin las tildes del título y un comando con dos puntos sin bloque YAML. Las guías conservan las direcciones de loopback como código. Sin secretos detectados en el artefacto.
+- **Publicación** El workflow `Documentation` valida el artefacto en PR y reserva los permisos de Pages y OIDC al job de despliegue desde `main`. La consulta inicial del sitio Pages devolvió HTTP 404 y `PAGES_ENABLED` aún no existía. La publicación y su verificación siguen pendientes.
+- **Alcance** Cambios documentales y `pages.yml`; el presupuesto adicional es 0 COP.
+
 
 ## Orden restante
 
 1. Confirmar el cambio de la contraseña de ArgoCD y eliminar `argocd-initial-admin-secret` (pendiente de confirmación del usuario).
 2. Investigar la fase `Failed` del Pod saliente durante los rolling updates con eventos, logs y códigos de terminación, sin cambiar infraestructura antes de demostrar la causa.
-3. Integrar, con aprobación explícita, el PR de los 13 diagramas en `docs/architecture/`, implementar el portal estático y, con autorización, publicarlo en Pages y verificar el enlace del README.
+3. Validar, integrar y publicar el portal en GitHub Pages. Registrar el PR, el SHA, el manifiesto de archivos y la comprobación pública antes de actualizar el enlace definitivo del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
 
 ## Comandos para continuar

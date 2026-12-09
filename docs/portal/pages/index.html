@@ -1,0 +1,43 @@
+<section class="hero">
+  <div>
+    <p>Arquitectura de Software · Universidad de La Sabana</p>
+    <h1>Sensor Service</h1>
+    <p>Una API REST para registrar mediciones IoT simuladas, consultar su historial y alertar cuando la temperatura supera los 40 °C.</p>
+    <div class="actions"><a class="button" href="arquitectura.html">Explorar arquitectura</a><a href="evaluacion.html">Ver evidencias de evaluación</a></div>
+  </div>
+  <figure>
+    <a href="vistas/04-arquitectura-solucion.html"><img src="architecture/png/04-arquitectura-solucion.png" alt="Arquitectura con GitHub Actions en la nube y ArgoCD en Kubernetes local"></a>
+    <figcaption>CI en GitHub y entrega al clúster local por GitOps.</figcaption>
+  </figure>
+</section>
+<section>
+  <h2>Resultados de las demostraciones</h2>
+  <dl class="grid metrics">
+    <div class="metric"><dt>13 diagramas</dt><dd><a href="arquitectura.html">Catálogo interactivo de Archify</a></dd></div>
+    <div class="metric"><dt>2.624 solicitudes</dt><dd><a href="disponibilidad.html#pruebas">Exitosas en U2, U3 y U4</a></dd></div>
+    <div class="metric"><dt>8 min 31 s</dt><dd><a href="disponibilidad.html#automatizacion">Del merge al Pod listo</a></dd></div>
+    <div class="metric"><dt>Rollback validado</dt><dd><a href="guias/argocd.html#rollback-pausa-y-reanudación">Reversión, pausa y reanudación por Git</a></dd></div>
+    <div class="metric"><dt>Persistencia validada</dt><dd><a href="infraestructura.html#datos">Historial conservado al recrear Pods</a></dd></div>
+  </dl>
+  <p>Mediciones históricas de las verificaciones del 8 y 9 de diciembre de 2026.</p>
+</section>
+<section>
+  <h2>Del diseño al despliegue</h2>
+  <div class="grid">
+    <article class="card"><h3><a href="arquitectura.html">Servicio por capas</a></h3><p>Java 17, Spring Boot 4 y PostgreSQL. La API delega en casos de uso que aplican la política de temperatura y acceden a los datos por un puerto con adaptador JDBC.</p></article>
+    <article class="card"><h3><a href="pipeline.html">Automatización CI/CD</a></h3><p>GitHub Actions verifica el JAR, empaqueta la imagen y la publica en GHCR. ArgoCD sincroniza Helm desde Git con Kubernetes.</p></article>
+    <article class="card"><h3><a href="calidad.html">Calidad y seguridad</a></h3><p>Maven, Testcontainers, JaCoCo, PIT, SonarQube Cloud y Trivy.</p></article>
+  </div>
+</section>
+<section>
+  <h2>Estado del proyecto</h2>
+  <p><span class="status valid">Validado</span> API, CI/CD, GitOps y clúster local de desarrollo.</p>
+  <p><span class="status pending">Pendiente</span> Publicación en GitHub Pages, autenticación de la API y video.</p>
+  <p><span class="status proposed">Propuesto</span> Prometheus, Grafana, Metrics Server, HPA, k6 y acceso remoto con ngrok.</p>
+  <ul class="mini-links">
+    <li><a href="https://github.com/jefer10/sensor-service">Repositorio</a></li>
+    <li><a href="https://github.com/jefer10/sensor-service/actions">GitHub Actions</a></li>
+    <li><a href="https://sonarcloud.io/summary/overall?id=jefer10_sensor-service">SonarQube Cloud</a></li>
+    <li><a href="https://github.com/jefer10/sensor-service/pkgs/container/sensor-service">Imágenes en GHCR</a></li>
+  </ul>
+</section>
