@@ -71,34 +71,24 @@ Repositorio público: [jefer10/sensor-service](https://github.com/jefer10/sensor
 
 1. El proyecto público usa análisis por CI de SonarQube Cloud. `pom.xml` fija el scanner Maven y contiene la organización, la clave y la ruta del XML de JaCoCo. La ejecución de `verify` reúne la cobertura de Surefire y Failsafe en ese XML.
 2. GitHub Actions usa el secreto `SONAR_TOKEN` únicamente en los pasos de SonarQube de `main`. `Validate` espera el Quality Gate (*Sonar way*, código nuevo) y luego ejecuta el gate global del [ADR-018](docs/adr/ADR-018.md): análisis del mismo commit, cobertura global ≥80 %, cero vulnerabilidades y seguridad A. Su resultado habilita la publicación. `RELEASE_ENABLED=true` habilita la entrega a GHCR cuando el gate y el escaneo de imagen aprueban.
-3. Ejecutar **CI and DevSecOps** en `main`. `Publish to GHCR` recibe la imagen ya analizada, verifica su identidad, publica con tag SHA y registra el digest. La última imagen aprobada ([run 48177693856](https://github.com/jefer10/sensor-service/actions/runs/48177693856)) es `ghcr.io/jefer10/sensor-service@sha256:39b47df912b60fde435666fafeca465f780ae5481cf419f117003ac78bdc8278` y el registro la sirve de forma anónima.
+3. Ejecutar **CI and DevSecOps** en `main`. `Publish to GHCR` recibe la imagen ya analizada, verifica su identidad, publica con tag SHA y registra el digest. La imagen aprobada que se despliega ([run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452), commit `59eed72`) es `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41` y el registro la sirve de forma anónima.
 4. Exigir `Validate` y `Build and scan` en las revisiones de `main`. El workflow genera un parche de valores Helm para revisión. La escritura en `gitops` y la sincronización de ArgoCD corresponden a la fase de despliegue.
 5. En la fase del portal, habilitar Pages con fuente GitHub Actions y la variable `PAGES_ENABLED=true`. Verificar la URL y publicar ADR y diagramas interactivos de Archify revisados.
 
 ## Kubernetes y ArgoCD
 
-Primero detener Compose para liberar puerto y RAM: `docker compose stop`. Habilitar Kubernetes en Docker Desktop. Confirmar `kubectl config current-context`, `kubectl get nodes`, `kubectl get storageclass`. El chart espera una StorageClass predeterminada.
-
-Instalar ArgoCD de una versión estable revisada conforme a su guía oficial: https://argo-cd.readthedocs.io/en/stable/getting_started/. Crear namespace `dev` y el Secret local (no en Git). Ejemplo PowerShell:
+El ambiente `dev` corre en el Kubernetes de Docker Desktop (kubeadm, un nodo) y se instala con Helm. La guía completa está en [docs/kubernetes.md](docs/kubernetes.md): requisitos, Secret de PostgreSQL creado fuera de Git, validación, instalación, acceso, backup y restauración, y traspaso a ArgoCD.
 
 ```powershell
-kubectl create namespace dev
-$pw = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
-kubectl -n dev create secret generic sensor-db --from-literal="password=$pw"
-Remove-Variable pw
+kubectl config current-context    # docker-desktop
+docker compose stop               # opcional: libera RAM y conserva los volúmenes; nunca usar down -v
+helm upgrade --install sensor-service helm/sensor-service --kube-context docker-desktop -n dev -f helm/sensor-service/values-dev.yaml --wait
+kubectl port-forward --address 127.0.0.1 -n dev svc/sensor-service 8090:8080
 ```
 
-Tras validar la publicación en GHCR y autorizar el despliegue, confirmar la estrategia de sincronización, configurar la fuente GitOps del manifiesto y ejecutar:
+Con el `port-forward` activo: <http://127.0.0.1:8090/swagger-ui/index.html> y <http://127.0.0.1:8090/api/version>. Este último debe devolver el commit de la imagen desplegada (`59eed72…`). El Service es `ClusterIP`: ni la API, ni Actuator, ni PostgreSQL se publican fuera del equipo.
 
-```powershell
-kubectl apply -f argocd/application-dev.yaml
-kubectl get pods,pvc,svc -n dev
-kubectl -n dev rollout status deployment/sensor-service
-```
-
-Probar `http://localhost:8080/api/version` si Docker Desktop provisiona LoadBalancer local. Alternativa: `kubectl -n dev port-forward svc/sensor-service 8080:8080` (no usar port-forward para demostrar balanceo real). Revisar sincronización y salud en ArgoCD. El endpoint devuelve el SHA de la imagen; comparar con el commit de CI y el tag desplegado.
-
-`values-prod.yaml` es un override de ejemplo de producción simulada, no un ambiente real automatizado. No instalar ambos entornos simultáneamente sin comprobar RAM.
+`values-prod.yaml` es una configuración propuesta de producción simulada, con dos réplicas: no está desplegada y no es un ambiente de alta disponibilidad. ArgoCD (`argocd/application-dev.yaml`) adoptará el release en la siguiente etapa. Desde entonces será el único gestor de `dev` y no se volverá a ejecutar `helm upgrade` sobre ese namespace.
 
 ## Documentación
 
@@ -111,7 +101,7 @@ ADR en `docs/adr/`, renderizados por MkDocs en Pages. Generar los diagramas Arch
 
 ## Pendientes antes de la entrega
 
-- Verificar la CI en GitHub y validar el despliegue con ArgoCD. Consultar las comprobaciones realizadas en [PROGRESS.md](PROGRESS.md).
+- Instalar ArgoCD, adoptar el release de `dev` y automatizar GitOps. Consultar las comprobaciones realizadas en [PROGRESS.md](PROGRESS.md).
 - Definir la estrategia de migraciones para PostgreSQL. El SQL del MVP crea la estructura inicial si no existe.
 - Seguridad de API de demostración y ngrok; no abrir consolas de administración ni métricas.
 - Prometheus/Grafana, HPA con Metrics Server y k6 (ampliaciones opcionales).

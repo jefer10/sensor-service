@@ -2,7 +2,7 @@
 
 - **Última actualización** 2026-12-08 (America/Bogota).
 - **Proyecto** Sensor Service, Actividad 3 de Arquitectura de Software de la Universidad de La Sabana. API de mediciones IoT simuladas con Java, Spring Boot, JDBC y PostgreSQL.
-- **Fase actual** Kubernetes, Helm y ArgoCD. **Etapa 1 (Kubernetes local) completada y validada** el 2026-12-08 ([ADR-004](docs/adr/ADR-004.md)). La Etapa 2, despliegue con Helm en el namespace `dev`, espera la aprobación del usuario.
+- **Fase actual** Kubernetes, Helm y ArgoCD. Etapa 1 (Kubernetes local) integrada con el PR #10 (`ace7f50`). **Etapa 2 (despliegue con Helm en `dev`) completada y validada** el 2026-12-08 en la rama `feature/helm-dev-deploy`, pendiente de revisión del PR. La Etapa 3 (ArgoCD) espera la aprobación del usuario.
 - **Estado general** El usuario validó el cierre de CI, DevSecOps y *Build Once* ([ADR-019](docs/adr/ADR-019.md)), integrado en `main` con el PR #9 (`9f972f0`). Línea base aprobada: [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) sobre `59eed72`, 25 pruebas Java, 70 pruebas Python, PIT aprobado, SonarQube con 99,6 % de cobertura global, 0 vulnerabilidades y seguridad A, Trivy sin hallazgos bloqueantes. Imagen `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`. `RELEASE_ENABLED=true`.
 - **Agentes** Codex y Claude Code comparten `AGENTS.md`. `CLAUDE.md` solo lo importa.
 - **Línea base** `941ff15`, `chore: registra la línea base funcional`. Consultar el último commit de implementación con `git log -1 --oneline`.
@@ -21,9 +21,9 @@
 | PostgreSQL 16 | COMPLETADO Y VALIDADO | Contenedor `healthy`. Las tres mediciones de `smoke-1716db3709` se recuperaron después de reiniciar la API y la base y se volvieron a consultar durante esta fase. Volumen `sensor-service_sensor_data` |
 | Swagger, REST y Actuator | COMPLETADO Y VALIDADO | Swagger y OpenAPI HTTP 200. En Swagger, POST HTTP 201 y GET de historial y versión HTTP 200. Readiness interna `UP` en 8081 |
 | Herramientas auxiliares | COMPLETADO Y VALIDADO | kubectl cliente 1.36.1, Helm 4.3.3, Python 3.13.3, pip 25.0.1, Node.js 24.14.0 y npm 11.9.0. Helm está instalado por WinGet y no figura en el PATH: se invoca con la ruta completa |
-| Helm | COMPLETADO Y VALIDADO | `helm lint` pasó para valores por defecto, dev y prod. `helm template` renderizó dev con una réplica de API, prod con dos y PostgreSQL con una. Instalación pendiente |
+| Helm | COMPLETADO Y VALIDADO | Release `sensor-service` revisión 2 `deployed` en `dev`, con la imagen por digest `f09021d0…` y `/api/version` = `59eed72`. Prod solo se valida por render ([ADR-005](docs/adr/ADR-005.md)) |
 | Kubernetes local | COMPLETADO Y VALIDADO | Docker Desktop kubeadm, 1 nodo `docker-desktop` `Ready`, v1.36.1. Componentes del sistema en `Running`, `/readyz` aprobado y StorageClass `hostpath (default)`. Detalle en la sección *Fase Kubernetes, Helm y ArgoCD* |
-| ArgoCD | IMPLEMENTADO SIN VALIDAR | Existe `argocd/application-dev.yaml` para la rama `gitops`, con URL provisional. Instalación y sincronización pendientes |
+| ArgoCD | IMPLEMENTADO SIN VALIDAR | `argocd/application-dev.yaml` apunta a `https://github.com/jefer10/sensor-service.git`, rama `gitops`. No se ha aplicado. Instalación, traspaso y sincronización pendientes (Etapa 3) |
 | GitHub Actions | COMPLETADO Y VALIDADO | [run 48191451452](https://github.com/jefer10/sensor-service/actions/runs/48191451452) de `main`, SHA `59eed72` (PR #8): `Validate`, `Build and scan`, `Publish to GHCR` y `Prepare Helm patch` en `success`, con *Build Once*. `RELEASE_ENABLED=true` |
 | GHCR | COMPLETADO Y VALIDADO | Imagen aprobada: `ghcr.io/jefer10/sensor-service:59eed72eb3b722c421bdda5ab8620f10e1a3461b`, digest `sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41`, con la etiqueta del SHA-256 del JAR `56dc79bb…`. Imágenes anteriores: `9bf8082` (`sha256:39b47df9…bdc8278`) y `fcdbbff` (`sha256:3b02a953…491ba2`) |
 | Pruebas Python de CI | COMPLETADO Y VALIDADO | 70 pruebas en Actions y en local, con 100 % de cobertura de `.github/scripts`. XML importado por SonarQube Cloud |
@@ -193,10 +193,126 @@ El usuario habilitó Kubernetes en Docker Desktop: modo **kubeadm**, 1 nodo, v1.
 
 **Riesgos registrados:** `hostpath` usa reclaim `Delete` (borrar el PVC borra los datos); un `LoadBalancer` de Docker Desktop publica en `localhost` y `values-dev.yaml` lo define en el puerto 8080, el mismo de Compose; Helm no figura en el PATH.
 
+### Etapa 2. Despliegue con Helm en `dev` (2026-12-08): COMPLETADA Y VALIDADA
+
+Rama `feature/helm-dev-deploy`, creada desde `main` (`ace7f50`) después de integrar el PR #10. Solo se usó el contexto `docker-desktop`. Compose permaneció detenido.
+
+**Cambios del chart** ([ADR-005](docs/adr/ADR-005.md) y [ADR-009](docs/adr/ADR-009.md)):
+
+- **Imágenes.** API `ghcr.io/jefer10/sensor-service` con tag `59eed72…` y digest `sha256:f09021d0…0eb41`. PostgreSQL 16.16 por digest `sha256:ce811508…dc37a`.
+- **Configuración.** ConfigMap `sensor-service-config` con `DB_URL` y `DB_USER`. El Secret `sensor-db` queda fuera de Git.
+- **Exposición.** Dev usa `ClusterIP` y StorageClass `hostpath`. Prod queda como configuración propuesta, sin desplegar.
+- **Disponibilidad.** `RollingUpdate` con `maxSurge: 1` y `maxUnavailable: 0`. Probes con `timeoutSeconds: 3`.
+- **Seguridad.** API como `10001` y PostgreSQL como `10002`, sin root ni escalada de privilegios, con `drop ALL`, seccomp `RuntimeDefault` y raíz de solo lectura. Solo son escribibles `/tmp`, `/var/run/postgresql` y el volumen de datos.
+- **Datos.** `PGDATA` en un subdirectorio. El StatefulSet retiene su PVC (`Retain`).
+- **ArgoCD.** La Application usa la URL real del repositorio.
+
+**Validaciones previas al despliegue:**
+
+| Control | Resultado |
+| --- | --- |
+| `helm lint` default, dev y prod | 0 charts fallidos. Solo aparece `[INFO]` porque falta un ícono |
+| `helm template` default, dev y prod | Imagen por digest en los tres. Réplicas de la API: 1, 1 y 2. PostgreSQL: 1. `ClusterIP` en todos |
+| `kubectl apply --dry-run=server -n dev` | Los tres renders se aceptan |
+| Digests | `docker buildx imagetools inspect`: la API tiene revisión `59eed72…`, JAR `56dc79bb…` y licencia Apache-2.0. PostgreSQL existe como índice OCI |
+| Trivy 0.77.0, configuración del render de dev | De 20 fallos (5 HIGH, 5 MEDIUM, 10 LOW) a 1: `KSV-0125` MEDIUM, por el registro `ghcr.io` no listado como confiable. Se acepta |
+| Trivy `fs` de `helm` y `argocd` | Sin secretos. Misconfig: el mismo `KSV-0125` |
+| pytest (venv temporal desde `requirements-ci.txt` con hashes) | 70 aprobadas, 100 % de cobertura, incluido el parche sobre el `values.yaml` real |
+
+**Despliegue.**
+
+El Secret se creó con 32 bytes aleatorios (`RandomNumberGenerator`), enviados a `kubectl apply -f -` por stdin, sin imprimirlos.
+
+```powershell
+helm upgrade --install sensor-service helm/sensor-service --kube-context docker-desktop -n dev -f helm/sensor-service/values-dev.yaml --wait --timeout 6m
+```
+
+| Revisión | Contenido | Duración |
+| --- | --- | --- |
+| 1 | Instalación inicial | 66 s |
+| 2 | Probes con timeout de 3 s, aplicada por rolling update | 49 s |
+
+En la revisión 2, el ReplicaSet `6bd8fb6bd9` escaló a 1 a las 00:48:25 UTC y el `594bdf6d67` bajó a 0 a las 00:49:13 UTC, cuando el nuevo ya estaba Ready. Durante 48 s hubo dos Pods de la API.
+
+| Recurso | Estado |
+| --- | --- |
+| Release | `sensor-service`, revisión 2, `deployed`, chart 0.1.0 |
+| Deployment / ReplicaSet / Pod | `1/1`. Pod `sensor-service-6bd8fb6bd9-rbmh4` Ready, 0 reinicios |
+| StatefulSet / Pod | `sensor-service-db` `1/1`. `sensor-service-db-0` Ready |
+| Services | `sensor-service` ClusterIP 8080 y `sensor-service-db` headless 5432 |
+| ConfigMaps / Secret | `sensor-service-config` (2 claves) y `sensor-service-db-init`. `sensor-db` Opaque con 1 clave, sin mostrar su valor |
+| PVC / PV | `data-sensor-service-db-0` `Bound`, 1 Gi, RWO, `hostpath`. PV `pvc-df50a29b-…`, reclaim `Delete` |
+| Imagen ejecutada | `imageID` `ghcr.io/jefer10/sensor-service@sha256:f09021d0630fb06b228c9a7fe66a7d58df8d5f6517293b5f7332c42b06e0eb41` y `postgres@sha256:ce811508…` (16.16) |
+| Usuarios y sistema de archivos | API `uid=10001` y PostgreSQL `uid=10002`, `PGDATA` `0700`. Raíz de solo lectura en ambos |
+| Eventos | `FailedScheduling` mientras se aprovisionaba el PVC. Fallos de startup y readiness durante el arranque de la JVM: unos 38 s, con `timeoutSeconds` de 1 s. Corregido en la revisión 2 |
+
+**Pruebas funcionales** por `kubectl port-forward --address 127.0.0.1 svc/sensor-service 8090:8080`, con el sensor `k8s-dev-20261208194607`. Las 10 aprobaron:
+
+| Prueba | Resultado |
+| --- | --- |
+| Swagger UI | HTTP 200 |
+| OpenAPI | HTTP 200 |
+| `/api/version` | `commit` = `59eed72eb3b722c421bdda5ab8620f10e1a3461b`, `version` 0.1.0 |
+| POST 39,9 °C | 201, `alert=false` |
+| POST 40 °C | 201, `alert=false` |
+| POST 40,1 °C | 201, `alert=true` |
+| Humedad 101 | HTTP 400 |
+| Humedad ausente | HTTP 400 |
+| JSON mal formado | HTTP 400 |
+| Historial | 3 mediciones con `recordedAt` en microsegundos |
+
+**Persistencia y recuperación:**
+
+- **Recreación del Pod de la API:** volvió a estar Ready en 56 s. Las 3 mediciones conservaron ids, valores y marcas de tiempo.
+- **Recreación de `sensor-service-db-0`:** volvió a estar Ready en 4 s, con el mismo UID de PVC (`df50a29b-926c-46ff-8961-d570c475d349`) y los datos idénticos. No se volvieron a ejecutar `initdb` ni el esquema.
+- **Backup y restauración:** `pg_dump --format=custom` generó 2.658 bytes. La restauración en un PostgreSQL efímero, sin red y con el mismo digest, recuperó las 3 filas. El contenedor y el archivo temporales se eliminaron.
+- **Independencia de Compose:** el PV está en `/var/lib/k8s-pvs/...` y el volumen de Compose en `/var/lib/docker/volumes/sensor-service_sensor_data`. Los datos de Compose no se tocaron.
+
+No se eliminaron el PVC, el StatefulSet ni el namespace, y no se ejecutó `helm uninstall`.
+
+**Consumo con el release activo:**
+
+| Medición | Valor |
+| --- | --- |
+| API | 174 MiB de 512 MiB |
+| PostgreSQL | 34 MiB de 512 MiB |
+| Requests del nodo | 1050m de CPU (13 %) y 624 Mi de memoria (9 %). Durante el rollout se suman 256 Mi más |
+| VM | 1.742 MB usados y 4.907 MB disponibles, sin swap |
+| `vmmemWSL` | 1.877 MB |
+| Windows | 1,2 GB libres de 13,8 GB |
+
+**Limitaciones y riesgos:**
+
+- **`kubectl exec` no funciona** (`server gave HTTP response to HTTPS client`). Las inspecciones y el backup se hicieron con `docker exec` sobre el contenedor de Kubernetes, como explica la [guía](docs/kubernetes.md).
+- **Pod de sondeo descartado.** El Pod temporal para medir la disponibilidad durante el rollout no se creó, porque PowerShell 5.1 alteró las comillas del JSON de `--overrides`. La continuidad se dedujo de los eventos del ReplicaSet. La medición continua queda para la Etapa 4.
+- **Helm fuera del PATH.** La corrección permanente está documentada en la guía.
+- **Pérdida de datos posible.** `hostpath` con reclaim `Delete`: si se borra el PVC o el namespace, se pierden los datos.
+- **Rotación del Secret.** Rotarlo exige cambiar también la contraseña en PostgreSQL.
+- **Sin alta disponibilidad.** Un nodo y una réplica de PostgreSQL, sin backups automáticos.
+- **Hallazgos no bloqueantes de Trivy** que siguen como deuda: los de la imagen (148 de gravedad media o baja), el de código (`DS-0026`, sin `HEALTHCHECK`) y `KSV-0125`.
+
+**Commits:**
+
+| Commit | Contenido |
+| --- | --- |
+| `6055166` | `feat(helm)` |
+| `e8fb2f4` | `chore(argocd)` |
+| `5d4c972` | `fix(helm)`: timeout de las probes |
+| Documentación | Commit de esta sección |
+
+**Archivos modificados:**
+
+- `helm/sensor-service/values*.yaml`
+- `helm/sensor-service/templates/{deployment,postgres,service,configmap}.yaml`
+- `argocd/application-dev.yaml`
+- `docs/kubernetes.md`
+- ADR-005, ADR-006 y ADR-009
+- README, CHANGELOG, evaluation, AGENTS, `mkdocs.yml` y PROGRESS
+
 ## Orden restante
 
-1. Etapa 2: despliegue con Helm en el namespace `dev`, con la imagen aprobada por digest, y validación de la API y de la persistencia.
-2. Etapa 3: ArgoCD. Etapa 4: GitOps automatizado y rollback.
+1. Etapa 3: instalar ArgoCD fijado en el namespace `argocd`, adoptar el release de `dev` con sincronización manual inicial y luego automática. Procedimiento en la [guía](docs/kubernetes.md#traspaso-de-helm-cli-a-argocd-etapa-3).
+2. Etapa 4: GitOps automatizado desde CI hacia la rama `gitops`, despliegue verificado por `/api/version` y digest, y rollback.
 3. Generar y revisar los diagramas interactivos de Archify, publicar los ADR y diagramas en Pages y verificar el enlace del README.
 4. Incorporar observabilidad y pruebas de carga como ampliaciones. Proteger y autorizar ngrok, validar CI/CD de extremo a extremo y preparar las evidencias y el video.
 
@@ -214,6 +330,10 @@ mvn -B pitest:mutationCoverage
 gh run list --limit 5
 Invoke-RestMethod "https://sonarcloud.io/api/qualitygates/project_status?projectKey=jefer10_sensor-service"
 Invoke-RestMethod "https://sonarcloud.io/api/issues/search?componentKeys=jefer10_sensor-service&types=VULNERABILITY&resolved=false"
+kubectl config current-context
+kubectl get pods,svc,pvc -n dev
+kubectl port-forward --address 127.0.0.1 -n dev svc/sensor-service 8090:8080
+Invoke-RestMethod http://127.0.0.1:8090/api/version
 docker compose ps
 docker compose exec -T app curl -fsS http://127.0.0.1:8081/actuator/health/readiness
 Invoke-RestMethod http://127.0.0.1:8080/api/version

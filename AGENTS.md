@@ -50,6 +50,8 @@ En Kubernetes, el Service enruta al Deployment de la API. Usar probes, recursos,
 
 Prometheus y Grafana son ampliaciones de observabilidad, con acceso local protegido. Metrics Server y los requests de CPU habilitan el HPA opcional de 2 a 4 réplicas. Evitar que réplicas fijas compitan con el HPA. Usar k6 para las pruebas de carga previstas tras el MVP y registrar el consumo real.
 
+Operación del clúster local ([guía](docs/kubernetes.md)): verificar antes que el contexto sea `docker-desktop`. En `dev`, el Service es ClusterIP y el acceso de pruebas es `kubectl port-forward --address 127.0.0.1` en el puerto 8090. Crear el Secret `sensor-db` enviando la contraseña por stdin, nunca por argumentos ni salida, y no sobrescribirlo si ya existe. `kubectl exec` falla en este Docker Desktop: usar `docker exec` sobre el contenedor de Kubernetes. Antes de borrar el PVC o el namespace `dev`, o de ejecutar `helm uninstall`, pedir autorización y hacer un backup. Después del traspaso a ArgoCD, no ejecutar `helm upgrade` sobre `dev`.
+
 El acceso remoto de evaluación usa ngrok Agent en Windows y un dominio de desarrollo sujeto al plan gratuito. Proteger la API con autenticación o una política de acceso antes de abrir el túnel. El agente apunta al Service mediante LoadBalancer local o port-forward cuando corresponda. El profesor evalúa la API si el PC, el clúster y el túnel están disponibles.
 
 ## Pruebas y Quality Gates
