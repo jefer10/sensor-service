@@ -77,18 +77,22 @@ Repositorio público: [jefer10/sensor-service](https://github.com/jefer10/sensor
 
 ## Kubernetes y ArgoCD
 
-El ambiente `dev` corre en el Kubernetes de Docker Desktop (kubeadm, un nodo) y se instala con Helm. La guía completa está en [docs/kubernetes.md](docs/kubernetes.md): requisitos, Secret de PostgreSQL creado fuera de Git, validación, instalación, acceso, backup y restauración, y traspaso a ArgoCD.
+El ambiente `dev` corre en el Kubernetes de Docker Desktop (kubeadm, un nodo). Desde el 2026-12-08 lo gestiona **ArgoCD v3.6.4** a partir de la rama protegida `gitops`, con sincronización automática y `selfHeal`. Guías:
+
+- [docs/kubernetes.md](docs/kubernetes.md): clúster, Secret de PostgreSQL, chart, acceso, backup y restauración.
+- [docs/argocd.md](docs/argocd.md): instalación fijada, AppProject, adopción del release y protecciones.
 
 ```powershell
 kubectl config current-context    # docker-desktop
 docker compose stop               # opcional: libera RAM y conserva los volúmenes; nunca usar down -v
-helm upgrade --install sensor-service helm/sensor-service --kube-context docker-desktop -n dev -f helm/sensor-service/values-dev.yaml --wait
+kubectl get application sensor-service-dev -n argocd -o jsonpath='{.status.sync.status} {.status.health.status}'
 kubectl port-forward --address 127.0.0.1 -n dev svc/sensor-service 8090:8080
+kubectl port-forward --address 127.0.0.1 -n argocd svc/argocd-server 8085:443   # consola de ArgoCD
 ```
 
 Con el `port-forward` activo: <http://127.0.0.1:8090/swagger-ui/index.html> y <http://127.0.0.1:8090/api/version>. Este último debe devolver el commit de la imagen desplegada (`59eed72…`). El Service es `ClusterIP`: ni la API, ni Actuator, ni PostgreSQL se publican fuera del equipo.
 
-`values-prod.yaml` es una configuración propuesta de producción simulada, con dos réplicas: no está desplegada y no es un ambiente de alta disponibilidad. ArgoCD (`argocd/application-dev.yaml`) adoptará el release en la siguiente etapa. Desde entonces será el único gestor de `dev` y no se volverá a ejecutar `helm upgrade` sobre ese namespace.
+`values-prod.yaml` es una configuración propuesta de producción simulada, con dos réplicas: no está desplegada y no es un ambiente de alta disponibilidad. No se ejecuta `helm upgrade` sobre `dev`: los cambios se publican en la rama `gitops` y ArgoCD los aplica.
 
 ## Documentación
 
@@ -101,7 +105,7 @@ ADR en `docs/adr/`, renderizados por MkDocs en Pages. Generar los diagramas Arch
 
 ## Pendientes antes de la entrega
 
-- Instalar ArgoCD, adoptar el release de `dev` y automatizar GitOps. Consultar las comprobaciones realizadas en [PROGRESS.md](PROGRESS.md).
+- Automatizar desde CI la actualización de la rama `gitops`, demostrar el despliegue automático y el rollback (Etapa 4). Consultar las comprobaciones realizadas en [PROGRESS.md](PROGRESS.md).
 - Definir la estrategia de migraciones para PostgreSQL. El SQL del MVP crea la estructura inicial si no existe.
 - Seguridad de API de demostración y ngrok; no abrir consolas de administración ni métricas.
 - Prometheus/Grafana, HPA con Metrics Server y k6 (ampliaciones opcionales).
