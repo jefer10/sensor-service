@@ -26,6 +26,8 @@ Para incorporar una guía, revisa primero si contiene datos sensibles y luego a�
 
 ## Publicación
 
+[Portal público](https://jefer10.github.io/sensor-service/) · [Primera publicación verificada](https://github.com/jefer10/sensor-service/actions/runs/48243224287).
+
 El workflow [Documentation](https://github.com/jefer10/sensor-service/actions/workflows/pages.yml) valida las rutas documentales en PR. Con GitHub Pages configurado con la fuente **GitHub Actions**, `PAGES_ENABLED=true` y el entorno `github-pages`, una actualización documental en `main` prepara y publica el artefacto. También se puede ejecutar manualmente desde **Actions → Documentation → Run workflow**, seleccionando `main`. El job de publicación registra la URL y el SHA. La publicación documental es independiente del pipeline de imágenes.
 
 **Costo adicional autorizado y previsto** 0 COP. GitHub Pages aloja el portal. El clúster, las consolas administrativas y la API local conservan su propio esquema de acceso.
