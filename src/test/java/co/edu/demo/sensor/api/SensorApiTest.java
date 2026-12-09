@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = {MeasurementController.class, VersionController.class}, properties = {
@@ -132,9 +133,10 @@ class SensorApiTest {
     }
 
     @Test
-    void returnsTheConfiguredVersionAndCommit() throws Exception {
+    void returnsTheConfiguredVersionAndCommitWithoutCaching() throws Exception {
         mvc.perform(get("/api/version"))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().json("""
                         {"application":"sensor-service","version":"0.1.0-test","commit":"commit-de-prueba"}

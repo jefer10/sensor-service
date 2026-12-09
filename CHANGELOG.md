@@ -33,6 +33,7 @@ Los cambios relevantes de Sensor Service se registran en este archivo. El format
 
 ### Changed
 
+- `GET /api/version` responde con `Cache-Control: no-store`, de modo que durante un rolling update cada respuesta refleja el Pod que la atendió. El cuerpo del contrato no cambia.
 - `Build and scan` ya no compila con Maven dentro de Docker. Evita la segunda compilación y la dependencia de Maven Central, que había devuelto HTTP 429.
 - El contexto de construcción de ambos Dockerfiles es ahora una lista de permitidos.
 - Las instrucciones de trabajo de `AGENTS.md` se versionan después de retirar datos personales y detalles locales innecesarios. El estado de cada fase se registra en `PROGRESS.md`.
