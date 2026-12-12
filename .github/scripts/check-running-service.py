@@ -97,7 +97,7 @@ def commit_sha(value: str) -> str:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expected-commit", type=commit_sha, required=True)
-    parser.add_argument("--expected-version", default="0.1.0")
+    parser.add_argument("--expected-version", default="0.1.0-XD")
     parser.add_argument("--timeout", type=float, default=120)
     args = parser.parse_args(argv)
 

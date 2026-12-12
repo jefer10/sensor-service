@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class VersionController {
     @Value("${app.commit:local}") private String commit;
-    @Value("${app.version:0.1.0}") private String version;
+    @Value("${app.version:0.1.0-XD}") private String version;
     /** no-store: during a rolling update each request must show the version of the Pod that answered it. */
     @GetMapping("/api/version")
     public ResponseEntity<Map<String,String>> version() {
