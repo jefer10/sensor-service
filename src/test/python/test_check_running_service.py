@@ -19,7 +19,7 @@ class FakeService:
 
     def __init__(self):
         self.commit = COMMIT
-        self.version = "0.1.0"
+        self.version = "0.1.0-XD"
         self.readiness = "UP"
         self.alert_threshold = 40.0
         self.history_status = 200
@@ -74,9 +74,9 @@ def fake():
 
 
 def test_a_service_meeting_the_contract_passes(fake):
-    lines = checker.check_service(fake.url, COMMIT, "0.1.0")
+    lines = checker.check_service(fake.url, COMMIT, "0.1.0-XD")
 
-    assert lines[0] == f"- /api/version: version `0.1.0`, commit `{COMMIT}`"
+    assert lines[0] == f"- /api/version: version `0.1.0-XD`, commit `{COMMIT}`"
     assert len(lines) == 4
 
 
@@ -84,14 +84,14 @@ def test_an_image_reporting_another_commit_fails(fake):
     fake.commit = "local"
 
     with pytest.raises(checker.CheckFailed, match="commit 'local'"):
-        checker.check_service(fake.url, COMMIT, "0.1.0")
+        checker.check_service(fake.url, COMMIT, "0.1.0-XD")
 
 
 def test_an_unexpected_application_version_fails(fake):
     fake.version = "0.0.1"
 
     with pytest.raises(checker.CheckFailed, match="version '0.0.1'"):
-        checker.check_service(fake.url, COMMIT, "0.1.0")
+        checker.check_service(fake.url, COMMIT, "0.1.0-XD")
 
 
 @pytest.mark.parametrize(("threshold", "message"), [(39.9, "alert for 40.0 was True"), (40.1, "alert for 40.1 was False")])
@@ -99,21 +99,21 @@ def test_a_wrong_alert_boundary_fails(fake, threshold, message):
     fake.alert_threshold = threshold
 
     with pytest.raises(checker.CheckFailed, match=message):
-        checker.check_service(fake.url, COMMIT, "0.1.0")
+        checker.check_service(fake.url, COMMIT, "0.1.0-XD")
 
 
 def test_a_failing_history_endpoint_fails(fake):
     fake.history_status = 500
 
     with pytest.raises(checker.CheckFailed, match="history returned HTTP 500"):
-        checker.check_service(fake.url, COMMIT, "0.1.0")
+        checker.check_service(fake.url, COMMIT, "0.1.0-XD")
 
 
 def test_a_missing_openapi_document_fails(fake):
     fake.openapi_status = 404
 
     with pytest.raises(checker.CheckFailed, match="api-docs returned HTTP 404"):
-        checker.check_service(fake.url, COMMIT, "0.1.0")
+        checker.check_service(fake.url, COMMIT, "0.1.0-XD")
 
 
 def test_readiness_up_returns_immediately(fake):
