@@ -6,8 +6,8 @@ replicaCount: 1
 # del commit. El job "Prepare Helm patch" reescribe estas tres claves: conservar su formato.
 image:
   repository: ghcr.io/jefer10/sensor-service
-  tag: 08969b59e0abfcd0ad07b933cd8035ad2c373442
-  digest: sha256:581b58dd55a25f252865c68d593c982aca4ecb6401e1624d997a4f9c419f8687
+  tag: 9c93ce1166003223c155123af64c948218528d3f
+  digest: sha256:3c1cc91370b0348ad658b0920bb4c69a73fb157d8c68411f0ae1700e4074cac9
 
 # Solo el puerto HTTP de la API se publica en el Service. Actuator (8081) queda interno al Pod
 # y lo consumen las probes del kubelet.
